@@ -122,38 +122,47 @@
     <!-- ==================== עמוד מנהל (נפתח ב-5 לחיצות על הכותרת) ==================== -->
     <section id="screen-admin" class="hidden space-y-6">
 
-      <!-- שורה עליונה: רשימת חדרים קיימים -->
-      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700 pb-3 mb-4">
+      <!-- שלב 1 במנהל: מסך הבית של החדרים (כפתור פתיחת חדר + רשימת חדרים קיימים) -->
+      <div id="admin-hub" class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700 pb-4">
           <div>
-            <h2 class="text-xl font-black text-amber-400">החדרים שלי (שליטה ועריכה)</h2>
-            <p class="text-xs text-slate-400">לחץ על חדר קיים כדי לערוך אותו, לקבל קישור או לעקוב אחרי המשתתפים בו</p>
+            <h2 class="text-2xl font-black text-amber-400">ניהול חדרי טריוויה</h2>
+            <p class="text-xs text-slate-400">פתח חדר חדש או בחר חדר קיים כדי להיכנס להגדרות ולמעקב החי שלו</p>
           </div>
           <div class="flex items-center gap-2">
             <button id="new-room-btn" type="button"
-              class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition cursor-pointer">
-              + חדר חדש
+              class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition cursor-pointer">
+              + פתיחת חדר חדש
             </button>
             <button id="close-admin-btn" type="button"
-              class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs transition cursor-pointer">
+              class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-sm transition cursor-pointer">
               ← יציאה מניהול
             </button>
           </div>
         </div>
 
-        <div id="admin-rooms-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <p class="text-xs text-slate-500">טוען חדרים...</p>
+        <div>
+          <h3 class="text-sm font-bold text-slate-300 mb-3">חדרים קיימים</h3>
+          <div id="admin-rooms-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <p class="text-xs text-slate-500">טוען חדרים...</p>
+          </div>
         </div>
       </div>
 
-      <!-- שורה תחתונה: עריכת חדר + מעקב חי -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- שלב 2 במנהל: עריכת חדר ספציפי + מעקב חי (מוסתר עד בחירה/פתיחת חדר) -->
+      <div id="admin-editor" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         <!-- הגדרות חידון ויצירת קישור -->
         <div class="lg:col-span-2 bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-5">
-          <div class="flex items-center justify-between border-b border-slate-700 pb-3">
-            <h3 class="text-lg font-bold text-white">הגדרות החדר הנבחר</h3>
-            <span id="admin-mode-badge" class="text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 font-bold">חדר חדש / עריכה</span>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
+            <div class="flex items-center gap-2">
+              <h3 id="admin-editor-heading" class="text-xl font-black text-amber-400">הגדרות חדר</h3>
+              <span id="admin-mode-badge" class="text-xs px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 font-bold">חדר חדש</span>
+            </div>
+            <button id="back-to-hub-btn" type="button"
+              class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 transition cursor-pointer">
+              ← חזרה לרשימת החדרים
+            </button>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -166,7 +175,7 @@
             <div>
               <label class="block text-sm font-medium text-slate-300 mb-1">קוד חדר (באנגלית/מספרים)</label>
               <div class="flex gap-2">
-                <input id="admin-room" type="text" value="MANDATE2027"
+                <input id="admin-room" type="text" value=""
                   class="flex-1 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white uppercase font-mono focus:outline-none focus:border-amber-400" />
                 <button id="gen-room-btn" type="button" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold cursor-pointer" title="צור קוד אקראי">🎲 אקראי</button>
               </div>
@@ -181,6 +190,14 @@
             <div>
               <label class="block text-sm font-medium text-slate-300 mb-1">זמן לכל שאלה (בשניות)</label>
               <input id="admin-time" type="number" min="5" max="180" value="25"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-slate-300 mb-1">
+                סיסמת מנהל לחדר זה <span class="text-xs text-slate-400">(אופציונלי – השאר ריק אם לא נדרשת סיסמה)</span>
+              </label>
+              <input id="admin-password" type="text" placeholder="לדוגמה: 1234 (או השאר ריק)"
                 class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
             </div>
           </div>
@@ -220,7 +237,7 @@
           <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
             <div>
               <h3 class="font-bold text-lg text-amber-400">מעקב חי</h3>
-              <p class="text-xs text-slate-400">חדר: <span id="admin-display-room" class="font-mono text-slate-200">MANDATE2027</span></p>
+              <p class="text-xs text-slate-400">חדר: <span id="admin-display-room" class="font-mono text-slate-200">-</span></p>
             </div>
             <span id="admin-players-count" class="text-xs bg-slate-700 px-2.5 py-1 rounded-full font-bold">0 משתתפים</span>
           </div>
@@ -248,9 +265,6 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, get, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-    // סיסמת מנהל (תוכל לשנות לכל סיסמה שתרצה)
-    const ADMIN_PIN = "1234";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDCX4lntOHqAaBugUiDlul4m0pOoUSufrI",
@@ -485,15 +499,18 @@
       allRoomsData: {}
     };
 
-    // אלמנטים
+    // אלמנטים כלליים
     const screenJoin = document.getElementById("screen-join");
     const screenGame = document.getElementById("screen-game");
     const screenAdmin = document.getElementById("screen-admin");
+    const adminHub = document.getElementById("admin-hub");
+    const adminEditor = document.getElementById("admin-editor");
     const headerTitle = document.getElementById("header-title");
     const joinQuizTitle = document.getElementById("join-quiz-title");
     const roomCodeInput = document.getElementById("room-code");
     const roomCodeWrapper = document.getElementById("room-code-wrapper");
 
+    // אלמנטי משחק
     const questionCard = document.getElementById("question-card");
     const questionTopic = document.getElementById("question-topic");
     const questionCounter = document.getElementById("question-counter");
@@ -510,12 +527,14 @@
     const playersCount = document.getElementById("players-count");
     const displayRoomCode = document.getElementById("display-room-code");
 
-    // אלמנטים של עמוד מנהל
+    // אלמנטי מנהל
     const adminRoomsList = document.getElementById("admin-rooms-list");
+    const adminModeBadge = document.getElementById("admin-mode-badge");
     const adminTitleInput = document.getElementById("admin-title");
     const adminRoomInput = document.getElementById("admin-room");
     const adminCountInput = document.getElementById("admin-count");
     const adminTimeInput = document.getElementById("admin-time");
+    const adminPasswordInput = document.getElementById("admin-password");
     const adminQuestionsInput = document.getElementById("admin-questions");
     const shareBox = document.getElementById("share-box");
     const shareLinkInput = document.getElementById("share-link-input");
@@ -523,10 +542,8 @@
     const adminPlayersCount = document.getElementById("admin-players-count");
     const adminLeaderboardList = document.getElementById("admin-leaderboard-list");
 
-    adminQuestionsInput.value = JSON.stringify(DEFAULT_QUESTIONS, null, 2);
-
     // =========================================================================
-    // 5 לחיצות ברצף על הכותרת הראשית -> פתיחת עמוד מנהל
+    // 5 לחיצות ברצף על הכותרת הראשית -> פתיחת מסך המנהל (רשימת חדרים)
     // =========================================================================
     let titleClickCount = 0;
     let titleClickTimer = null;
@@ -536,32 +553,25 @@
       clearTimeout(titleClickTimer);
       if (titleClickCount >= 5) {
         titleClickCount = 0;
-        openAdminPanel();
+        openAdminHub();
       } else {
         titleClickTimer = setTimeout(() => { titleClickCount = 0; }, 2000);
       }
     });
 
-    function openAdminPanel() {
-      const isRemembered = localStorage.getItem("trivia_admin_ok") === ADMIN_PIN;
-      if (!isRemembered) {
-        const pin = prompt("הכנס סיסמת מנהל:");
-        if (pin !== ADMIN_PIN) {
-          if (pin !== null) alert("סיסמה שגויה");
-          return;
-        }
-        localStorage.setItem("trivia_admin_ok", ADMIN_PIN);
-      }
-
+    function openAdminHub() {
       clearInterval(state.timerInterval);
       if (state.unsubscribePlayer) state.unsubscribePlayer();
+      if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
 
       screenJoin.classList.add("hidden");
       screenGame.classList.add("hidden");
       screenAdmin.classList.remove("hidden");
 
+      adminHub.classList.remove("hidden");
+      adminEditor.classList.add("hidden");
+
       listenAllRooms();
-      listenAdminRoom(adminRoomInput.value.trim().toUpperCase());
     }
 
     // =========================================================================
@@ -649,7 +659,7 @@
     }
 
     // =========================================================================
-    // לוגיקת עמוד המנהל + ניהול חדרים קיימים
+    // לוגיקת עמוד המנהל: רשימת חדרים + סיסמה פר חדר
     // =========================================================================
     function listenAllRooms() {
       if (!db) return;
@@ -665,66 +675,85 @@
       adminRoomsList.innerHTML = "";
 
       if (entries.length === 0) {
-        adminRoomsList.innerHTML = `<p class="text-xs text-slate-500 col-span-full">אין עדיין חדרים שמורים. מלא את הפרטים למטה ולחץ "שמור הגדרות".</p>`;
+        adminRoomsList.innerHTML = `<p class="text-sm text-slate-400 col-span-full py-6 text-center bg-slate-900/50 rounded-xl border border-slate-700">אין עדיין חדרים קיימים. לחץ על "+ פתיחת חדר חדש" כדי להתחיל.</p>`;
         return;
       }
-
-      const selectedRoom = adminRoomInput.value.trim().toUpperCase();
 
       entries.forEach(([code, roomData]) => {
         const cfg = roomData.config || {};
         const pCount = roomData.players ? Object.keys(roomData.players).length : 0;
-        const isSelected = code === selectedRoom;
+        const hasPassword = Boolean(cfg.adminPassword && String(cfg.adminPassword).trim() !== "");
 
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `text-right p-3 rounded-xl border transition cursor-pointer ${
-          isSelected
-            ? "bg-amber-500/15 border-amber-400"
-            : "bg-slate-900/70 hover:bg-slate-700/60 border-slate-700"
-        }`;
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "text-right p-4 rounded-xl bg-slate-900/80 hover:bg-slate-700/70 border border-slate-700 hover:border-amber-400/60 transition cursor-pointer flex flex-col gap-2";
 
-        btn.innerHTML = `
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="font-mono font-bold text-xs text-amber-400">${escapeHtml(code)}</span>
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 w-full">
+            <span class="font-mono font-bold text-xs text-amber-400">${escapeHtml(code)} ${hasPassword ? "🔒" : ""}</span>
             <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${pCount} משתתפים</span>
           </div>
-          <div class="text-sm font-bold text-slate-100 truncate">${escapeHtml(cfg.title || "ללא כותרת")}</div>
+          <div class="text-base font-bold text-slate-100 truncate w-full">${escapeHtml(cfg.title || "ללא כותרת")}</div>
+          <div class="text-[11px] text-slate-400">${hasPassword ? "מוגן בסיסמה • לחץ לכניסה" : "ללא סיסמה • לחץ לעריכה"}</div>
         `;
 
-        btn.onclick = () => selectExistingRoom(code, roomData);
-        adminRoomsList.appendChild(btn);
+        card.onclick = () => tryOpenExistingRoom(code, roomData);
+        adminRoomsList.appendChild(card);
       });
     }
 
-    function selectExistingRoom(code, roomData) {
+    function tryOpenExistingRoom(code, roomData) {
       const cfg = roomData.config || {};
+      const requiredPass = cfg.adminPassword ? String(cfg.adminPassword).trim() : "";
+
+      if (requiredPass) {
+        const entered = prompt(`חדר ${code} מוגן בסיסמה.\nהזן את סיסמת המנהל של החדר:`);
+        if (entered === null) return;
+        if (entered.trim() !== requiredPass) {
+          alert("סיסמה שגויה עבור חדר זה.");
+          return;
+        }
+      }
+
+      adminModeBadge.textContent = "עריכת חדר קיים";
       adminRoomInput.value = code;
       adminTitleInput.value = cfg.title || "";
       adminCountInput.value = cfg.questionCount || (cfg.questions ? cfg.questions.length : 16);
       adminTimeInput.value = cfg.timePerQuestion || 25;
-      if (Array.isArray(cfg.questions) && cfg.questions.length > 0) {
-        adminQuestionsInput.value = JSON.stringify(cfg.questions, null, 2);
-      }
+      adminPasswordInput.value = requiredPass;
+      adminQuestionsInput.value = Array.isArray(cfg.questions) && cfg.questions.length > 0
+        ? JSON.stringify(cfg.questions, null, 2)
+        : JSON.stringify(DEFAULT_QUESTIONS, null, 2);
 
       const baseUrl = window.location.origin + window.location.pathname;
       shareLinkInput.value = `${baseUrl}?room=${code}`;
       shareBox.classList.remove("hidden");
 
+      adminHub.classList.add("hidden");
+      adminEditor.classList.remove("hidden");
       listenAdminRoom(code);
-      renderAdminRoomsList();
     }
 
     document.getElementById("new-room-btn").addEventListener("click", () => {
       const code = "QUIZ" + Math.random().toString(36).substring(2, 6).toUpperCase();
+      adminModeBadge.textContent = "חדר חדש";
       adminRoomInput.value = code;
       adminTitleInput.value = "חידון חדש";
       adminCountInput.value = DEFAULT_QUESTIONS.length;
       adminTimeInput.value = 25;
+      adminPasswordInput.value = "";
       adminQuestionsInput.value = JSON.stringify(DEFAULT_QUESTIONS, null, 2);
       shareBox.classList.add("hidden");
+
+      adminHub.classList.add("hidden");
+      adminEditor.classList.remove("hidden");
       listenAdminRoom(code);
-      renderAdminRoomsList();
+    });
+
+    document.getElementById("back-to-hub-btn").addEventListener("click", () => {
+      if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
+      adminEditor.classList.add("hidden");
+      adminHub.classList.remove("hidden");
     });
 
     document.getElementById("close-admin-btn").addEventListener("click", () => {
@@ -761,6 +790,7 @@
       const title = adminTitleInput.value.trim() || "טריוויה תחרותית";
       const questionCount = Math.max(1, parseInt(adminCountInput.value, 10) || 10);
       const timePerQuestion = Math.max(5, parseInt(adminTimeInput.value, 10) || 25);
+      const adminPassword = adminPasswordInput.value.trim();
 
       if (!roomCode) return alert("יש להזין קוד חדר תקין באנגלית או מספרים.");
 
@@ -779,10 +809,12 @@
           title,
           questionCount: Math.min(questionCount, parsedQuestions.length),
           timePerQuestion,
+          adminPassword,
           questions: parsedQuestions,
           updatedAt: Date.now()
         });
 
+        adminModeBadge.textContent = "נשמר ✅";
         const baseUrl = window.location.origin + window.location.pathname;
         shareLinkInput.value = `${baseUrl}?room=${roomCode}`;
         shareBox.classList.remove("hidden");
@@ -808,12 +840,14 @@
       }
     });
 
-    document.getElementById("admin-delete-room-btn").addEventListener("click", () => {
+    document.getElementById("admin-delete-room-btn").addEventListener("click", async () => {
       const roomCode = adminDisplayRoom.textContent;
       if (!confirm(`למחוק לגמרי את החדר ${roomCode} כולל ההגדרות והשאלות שלו?`)) return;
       if (db) {
-        remove(ref(db, `rooms/${roomCode}`));
-        shareBox.classList.add("hidden");
+        await remove(ref(db, `rooms/${roomCode}`));
+        if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
+        adminEditor.classList.add("hidden");
+        adminHub.classList.remove("hidden");
       }
     });
 

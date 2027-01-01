@@ -37,10 +37,16 @@
       <p class="text-sm text-slate-400 text-center mb-4">הכנס שם כדי להתחרות מול כולם בו-זמנית</p>
       <div id="join-notice" class="hidden mb-4 p-3 rounded-xl bg-amber-950/50 border border-amber-500/40 text-xs text-amber-200 text-center leading-relaxed"></div>
 
+      <!-- הוראות וכללי החידון לפי הגדרות החדר -->
+      <div id="room-rules-box" class="hidden mb-5 p-4 rounded-xl bg-slate-900/80 border border-slate-700 space-y-2">
+        <h3 class="text-xs font-extrabold text-amber-400">📋 כללי החידון בחדר זה:</h3>
+        <ul id="room-rules-list" class="text-xs text-slate-300 space-y-1.5 list-disc list-inside leading-relaxed"></ul>
+      </div>
+
       <form id="join-form" class="space-y-4">
         <div>
           <label for="player-name" class="block text-sm font-medium text-slate-300 mb-1">שם המשתתף</label>
-          <input id="player-name" type="text" required maxlength="20" placeholder="לדוגמה: דניאל"
+          <input id="player-name" type="text" required maxlength="20"
             class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
         </div>
 
@@ -257,6 +263,8 @@
     const headerTitle = document.getElementById("header-title");
     const joinQuizTitle = document.getElementById("join-quiz-title");
     const joinNotice = document.getElementById("join-notice");
+    const roomRulesBox = document.getElementById("room-rules-box");
+    const roomRulesList = document.getElementById("room-rules-list");
     const playerNameInput = document.getElementById("player-name");
     const roomCodeInput = document.getElementById("room-code");
     const roomCodeWrapper = document.getElementById("room-code-wrapper");
@@ -291,8 +299,57 @@
       loadRoomPreview(cleanRoom);
     }
 
+    function renderRoomRules(cfg) {
+      if (!cfg) {
+        roomRulesBox.classList.add("hidden");
+        return;
+      }
+
+      const poolLen = Array.isArray(cfg.questions) ? cfg.questions.length : 0;
+      const qCount = cfg.questionCount ? Math.min(cfg.questionCount, poolLen || cfg.questionCount) : poolLen;
+      const timeSec = cfg.timePerQuestion || 25;
+      const rules = [];
+
+      if (qCount > 0) {
+        rules.push(`החידון כולל <strong>${qCount} שאלות</strong>, עם <strong>${timeSec} שניות</strong> לכל שאלה.`);
+      } else {
+        rules.push(`זמן מענה: <strong>${timeSec} שניות</strong> לכל שאלה.`);
+      }
+
+      rules.push(`ניקוד: <strong>100 נקודות</strong> לתשובה נכונה + עד <strong>50 נקודות</strong> בונוס מהירות.`);
+
+      if (cfg.questionSelectionMode === "same") {
+        rules.push(`כל המשתתפים בחדר מקבלים את <strong>אותן השאלות</strong>.`);
+      } else {
+        rules.push(`כל משתתף מקבל <strong>שאלות אקראיות שונות</strong> מהמאגר.`);
+      }
+
+      if (cfg.resumeMidGame === "new") {
+        rules.push(`יציאה וחזרה באמצע משחק תתחיל <strong>מהתחלה עם שאלות חדשות</strong>.`);
+      } else {
+        rules.push(`יציאה וחזרה באמצע משחק תחזיר אותך <strong>לאותה נקודה שבה עצרת</strong>.`);
+      }
+
+      if (cfg.playAgainMode === "same") {
+        rules.push(`בלחיצה על "שחק שוב" בסיום – משחקים שוב על <strong>אותן השאלות</strong>.`);
+      } else {
+        rules.push(`בלחיצה על "שחק שוב" בסיום – מקבלים <strong>שאלות חדשות</strong> מהמאגר.`);
+      }
+
+      if (typeof cfg.retryCooldownMinutes === "number" && cfg.retryCooldownMinutes > 0) {
+        rules.push(`לאחר סיום החידון, ניתן לשחק שוב רק לאחר המתנה של <strong>${cfg.retryCooldownMinutes} דקות</strong>.`);
+      }
+
+      if (cfg.deviceLimit === "single") {
+        rules.push(`החדר מוגבל ל<strong>משתמש אחד בלבד לכל מכשיר</strong>.`);
+      }
+
+      roomRulesList.innerHTML = rules.map((r) => `<li>${r}</li>`).join("");
+      roomRulesBox.classList.remove("hidden");
+    }
+
     async function loadRoomPreview(roomCode) {
-      if (!db) return;
+      if (!db || !roomCode) return;
       try {
         const snap = await get(ref(db, `rooms/${roomCode}/config`));
         if (snap.exists()) {
@@ -301,6 +358,8 @@
             headerTitle.textContent = cfg.title;
             joinQuizTitle.textContent = cfg.title;
           }
+          renderRoomRules(cfg);
+
           if (cfg.deviceLimit === "single") {
             const playersSnap = await get(ref(db, `rooms/${roomCode}/players`));
             const playersObj = playersSnap.exists() ? playersSnap.val() : {};
@@ -316,11 +375,19 @@
               clearDeviceRoomRecord(roomCode);
             }
           }
+        } else {
+          roomRulesBox.classList.add("hidden");
         }
       } catch (e) {
         console.error(e);
       }
     }
+
+    // טעינת הוראות החדר גם כשמקלידים קוד חדר ידנית
+    roomCodeInput.addEventListener("change", () => {
+      const cleanRoom = roomCodeInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      if (cleanRoom) loadRoomPreview(cleanRoom);
+    });
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, (m) => ({

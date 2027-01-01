@@ -257,6 +257,49 @@
       </aside>
     </section>
 
+
+    <!-- ==================== חלון פירוט מצב משחק למשתתף ==================== -->
+    <div id="player-details-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+        <!-- כותרת החלון -->
+        <div class="flex items-center justify-between gap-3 p-5 border-b border-slate-700 bg-slate-900/60">
+          <div>
+            <h3 id="modal-player-name" class="text-xl font-black text-amber-400">שם המשתתף</h3>
+            <p id="modal-player-status" class="text-xs text-slate-400 mt-0.5">סטטוס משחק</p>
+          </div>
+          <button id="close-player-modal-btn" type="button"
+            class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-sm transition cursor-pointer">
+            ✕ סגור
+          </button>
+        </div>
+
+        <!-- סיכום נתונים -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 border-b border-slate-700 bg-slate-900/30">
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-700 text-center">
+            <div class="text-[11px] text-slate-400">שאלות שענה</div>
+            <div id="modal-stat-answered" class="text-lg font-black text-slate-100 mt-0.5">0 / 0</div>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-center">
+            <div class="text-[11px] text-emerald-300">תשובות נכונות</div>
+            <div id="modal-stat-correct" class="text-lg font-black text-emerald-400 mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-center">
+            <div class="text-[11px] text-rose-300">תשובות שגויות</div>
+            <div id="modal-stat-wrong" class="text-lg font-black text-rose-400 mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-950/40 border border-amber-500/30 text-center">
+            <div class="text-[11px] text-amber-300">ניקוד כולל</div>
+            <div id="modal-stat-score" class="text-lg font-black text-amber-400 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- פירוט כל התשובות -->
+        <div class="p-4 overflow-y-auto flex-1 space-y-3" id="modal-answers-list">
+          <p class="text-xs text-slate-400 text-center py-6">המשתתף עדיין לא ענה על שאלות.</p>
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <script type="module">
@@ -305,6 +348,8 @@
       unsubscribeAdminRoom: null,
       unsubscribeAllRooms: null,
       allRoomsData: {},
+      currentRoomPlayers: {},
+      selectedPlayerId: null,
       isPreviewOpen: false,
       availableQuestionsCount: 0
     };
@@ -744,8 +789,116 @@
       }
     });
 
+    // אלמנטי חלון פירוט משתתף
+    const playerDetailsModal = document.getElementById("player-details-modal");
+    const closePlayerModalBtn = document.getElementById("close-player-modal-btn");
+    const modalPlayerName = document.getElementById("modal-player-name");
+    const modalPlayerStatus = document.getElementById("modal-player-status");
+    const modalStatAnswered = document.getElementById("modal-stat-answered");
+    const modalStatCorrect = document.getElementById("modal-stat-correct");
+    const modalStatWrong = document.getElementById("modal-stat-wrong");
+    const modalStatScore = document.getElementById("modal-stat-score");
+    const modalAnswersList = document.getElementById("modal-answers-list");
+
+    function closePlayerModal() {
+      state.selectedPlayerId = null;
+      playerDetailsModal.classList.add("hidden");
+    }
+
+    closePlayerModalBtn.addEventListener("click", closePlayerModal);
+    playerDetailsModal.addEventListener("click", (e) => {
+      if (e.target === playerDetailsModal) closePlayerModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !playerDetailsModal.classList.contains("hidden")) {
+        closePlayerModal();
+      }
+    });
+
+    function openPlayerDetails(playerId) {
+      const p = state.currentRoomPlayers[playerId];
+      if (!p) {
+        closePlayerModal();
+        return;
+      }
+      state.selectedPlayerId = playerId;
+
+      const history = Array.isArray(p.answersHistory) ? p.answersHistory : [];
+      const total = p.totalQuestions || 1;
+      const answeredCount = typeof p.answeredCount === "number" ? p.answeredCount : history.length;
+      const correctCount = p.correctCount || 0;
+      const wrongCount = typeof p.wrongCount === "number" ? p.wrongCount : Math.max(0, answeredCount - correctCount);
+
+      modalPlayerName.textContent = p.name || "משתתף";
+      modalPlayerStatus.textContent = p.finished
+        ? `סיים את המשחק ✅ • ${p.score || 0} נקודות`
+        : `במשחק כעת (שאלה ${Math.min((p.currentQuestion || 0) + 1, total)} מתוך ${total}) • מתעדכן בזמן אמת`;
+
+      modalStatAnswered.textContent = `${answeredCount} / ${total}`;
+      modalStatCorrect.textContent = String(correctCount);
+      modalStatWrong.textContent = String(wrongCount);
+      modalStatScore.textContent = `${p.score || 0} נק'`;
+
+      modalAnswersList.innerHTML = "";
+
+      if (history.length === 0) {
+        modalAnswersList.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">המשתתף עדיין לא ענה על שאלות.</p>`;
+      } else {
+        history.forEach((item, idx) => {
+          const isCorrect = Boolean(item.isCorrect);
+          const timedOut = Boolean(item.timedOut);
+          const statusBadge = isCorrect
+            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">✅ נכון</span>`
+            : timedOut
+              ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">⏱️ נגמר הזמן</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold">❌ שגוי</span>`;
+
+          const card = document.createElement("div");
+          card.className = `p-3.5 rounded-xl border space-y-2 ${
+            isCorrect
+              ? "bg-emerald-950/20 border-emerald-500/30"
+              : timedOut
+                ? "bg-amber-950/20 border-amber-500/30"
+                : "bg-rose-950/20 border-rose-500/30"
+          }`;
+
+          const timeLabel = typeof item.timeSpent === "number" ? `${item.timeSpent} שנ'` : "-";
+          const ptsLabel = item.points > 0 ? `+${item.points} נק'` : "0 נק'";
+
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-200">שאלה ${item.questionNumber || idx + 1}</span>
+                ${item.topic ? `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${escapeHtml(item.topic)}</span>` : ""}
+                ${statusBadge}
+              </div>
+              <div class="flex items-center gap-3 font-mono text-[11px]">
+                <span class="text-slate-300">⏱️ ${timeLabel}</span>
+                <span class="font-bold ${item.points > 0 ? "text-amber-400" : "text-slate-400"}">${ptsLabel}</span>
+              </div>
+            </div>
+            <p class="text-sm font-bold text-white leading-snug">${escapeHtml(item.question || "")}</p>
+            <div class="text-xs space-y-1">
+              <p class="${isCorrect ? "text-emerald-300" : "text-rose-300"}">
+                <span class="text-slate-400">תשובת המשתתף:</span> ${escapeHtml(item.selectedAnswer || "")}
+              </p>
+              ${!isCorrect && item.correctAnswer ? `
+                <p class="text-emerald-300">
+                  <span class="text-slate-400">התשובה הנכונה:</span> ${escapeHtml(item.correctAnswer)}
+                </p>
+              ` : ""}
+            </div>
+          `;
+          modalAnswersList.appendChild(card);
+        });
+      }
+
+      playerDetailsModal.classList.remove("hidden");
+    }
+
     function renderLeaderboard(playersObj) {
-      const players = Object.entries(playersObj || {}).map(([id, p]) => ({ id, ...p }));
+      state.currentRoomPlayers = playersObj || {};
+      const players = Object.entries(state.currentRoomPlayers).map(([id, p]) => ({ id, ...p }));
       players.sort((a, b) => b.score - a.score || b.currentQuestion - a.currentQuestion);
 
       adminPlayersCount.textContent = `${players.length} משתתפים`;
@@ -753,6 +906,7 @@
 
       if (players.length === 0) {
         adminLeaderboardList.innerHTML = `<p class="text-xs text-slate-500 text-center mt-6">אין עדיין משתתפים בחדר זה.</p>`;
+        if (state.selectedPlayerId) closePlayerModal();
         return;
       }
 
@@ -761,8 +915,9 @@
         const percent = Math.min(100, Math.round((p.currentQuestion / total) * 100));
         const rankEmoji = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `${index + 1}.`;
 
-        const card = document.createElement("div");
-        card.className = "p-3 rounded-xl border bg-slate-900/70 border-slate-700";
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "w-full text-right p-3 rounded-xl border bg-slate-900/70 hover:bg-slate-700/70 border-slate-700 hover:border-amber-400/60 transition cursor-pointer";
 
         card.innerHTML = `
           <div class="flex items-center justify-between mb-1.5">
@@ -777,11 +932,21 @@
           </div>
           <div class="flex justify-between text-[11px] text-slate-400">
             <span>${p.finished ? "סיים! ✅" : `שאלה ${Math.min(p.currentQuestion + 1, total)} מתוך ${total}`}</span>
-            <span>${p.correctCount || 0} נכונות</span>
+            <span>${p.correctCount || 0} נכונות • <span class="text-amber-300">לחץ לפירוט</span></span>
           </div>
         `;
+        card.onclick = () => openPlayerDetails(p.id);
         adminLeaderboardList.appendChild(card);
       });
+
+      // עדכון חי של החלון אם הוא פתוח כרגע על משתתף
+      if (state.selectedPlayerId) {
+        if (state.currentRoomPlayers[state.selectedPlayerId]) {
+          openPlayerDetails(state.selectedPlayerId);
+        } else {
+          closePlayerModal();
+        }
+      }
     }
 
     function listenAllRooms() {

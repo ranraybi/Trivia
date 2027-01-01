@@ -170,6 +170,9 @@
       currentIndex: 0,
       score: 0,
       correctCount: 0,
+      wrongCount: 0,
+      answersHistory: [],
+      questionStartTime: 0,
       answered: false,
       timeLeft: 25,
       timerInterval: null,
@@ -287,8 +290,11 @@
         name: state.playerName,
         score: state.score,
         currentQuestion: finished ? state.activeQuestions.length : state.currentIndex,
+        answeredCount: state.answersHistory.length,
         totalQuestions: state.activeQuestions.length,
         correctCount: state.correctCount,
+        wrongCount: state.wrongCount,
+        answersHistory: state.answersHistory,
         finished,
         updatedAt: Date.now()
       };
@@ -309,6 +315,7 @@
       clearInterval(state.timerInterval);
       state.answered = false;
       state.timeLeft = state.timePerQuestion;
+      state.questionStartTime = Date.now();
       feedbackBox.classList.add("hidden");
 
       const q = state.activeQuestions[state.currentIndex];
@@ -318,12 +325,13 @@
 
       optionsContainer.innerHTML = "";
       const shuffled = shuffleArray(q.options.map((text, idx) => ({ text, isCorrect: idx === q.correct })));
+      const correctOptionText = (shuffled.find((o) => o.isCorrect) || {}).text || "";
 
       shuffled.forEach((opt) => {
         const btn = document.createElement("button");
         btn.className = "w-full text-right p-4 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-600 transition font-medium cursor-pointer";
         btn.textContent = opt.text;
-        btn.onclick = () => handleAnswer(btn, opt.isCorrect, q.explanation || "", shuffled);
+        btn.onclick = () => handleAnswer(btn, opt.isCorrect, q, correctOptionText, shuffled);
         optionsContainer.appendChild(btn);
       });
 
@@ -333,7 +341,7 @@
         updateTimerBar();
         if (state.timeLeft <= 0) {
           clearInterval(state.timerInterval);
-          handleTimeout(q.explanation || "", shuffled);
+          handleTimeout(q, correctOptionText, shuffled);
         }
       }, 1000);
 
@@ -357,15 +365,19 @@
       });
     }
 
-    function handleAnswer(clickedBtn, isCorrect, explanation, shuffled) {
+    function handleAnswer(clickedBtn, isCorrect, q, correctOptionText, shuffled) {
       if (state.answered) return;
       state.answered = true;
       clearInterval(state.timerInterval);
       lockOptions(shuffled);
 
+      const rawElapsed = (Date.now() - state.questionStartTime) / 1000;
+      const timeSpent = Math.min(state.timePerQuestion, Math.max(0.1, Math.round(rawElapsed * 10) / 10));
+      let gained = 0;
+
       if (isCorrect) {
         const speedBonus = Math.round((state.timeLeft / state.timePerQuestion) * 50);
-        const gained = 100 + speedBonus;
+        gained = 100 + speedBonus;
         state.score += gained;
         state.correctCount++;
 
@@ -373,6 +385,7 @@
         feedbackTitle.textContent = `תשובה נכונה! (+${gained} נקודות)`;
         feedbackTitle.className = "font-bold text-base mb-1 text-emerald-400";
       } else {
+        state.wrongCount++;
         clickedBtn.classList.add("bg-rose-600/30", "border-rose-500", "text-rose-200");
 
         feedbackBox.className = "mt-5 p-4 rounded-xl border border-rose-500/40 bg-rose-950/40 text-sm leading-relaxed";
@@ -380,21 +393,46 @@
         feedbackTitle.className = "font-bold text-base mb-1 text-rose-400";
       }
 
-      feedbackExplanation.textContent = explanation;
+      state.answersHistory.push({
+        questionNumber: state.currentIndex + 1,
+        topic: q.topic || "כללי",
+        question: q.question,
+        selectedAnswer: clickedBtn.textContent,
+        correctAnswer: correctOptionText,
+        isCorrect,
+        timedOut: false,
+        timeSpent,
+        points: gained
+      });
+
+      feedbackExplanation.textContent = q.explanation || "";
       nextBtn.textContent = state.currentIndex === state.activeQuestions.length - 1 ? "סיום וסיכום תוצאות 🏆" : "לשאלה הבאה ←";
       feedbackBox.classList.remove("hidden");
       syncPlayerState(false);
     }
 
-    function handleTimeout(explanation, shuffled) {
+    function handleTimeout(q, correctOptionText, shuffled) {
       if (state.answered) return;
       state.answered = true;
+      state.wrongCount++;
       lockOptions(shuffled);
+
+      state.answersHistory.push({
+        questionNumber: state.currentIndex + 1,
+        topic: q.topic || "כללי",
+        question: q.question,
+        selectedAnswer: "לא נענה (נגמר הזמן)",
+        correctAnswer: correctOptionText,
+        isCorrect: false,
+        timedOut: true,
+        timeSpent: state.timePerQuestion,
+        points: 0
+      });
 
       feedbackBox.className = "mt-5 p-4 rounded-xl border border-amber-500/40 bg-amber-950/40 text-sm leading-relaxed";
       feedbackTitle.textContent = "נגמר הזמן!";
       feedbackTitle.className = "font-bold text-base mb-1 text-amber-400";
-      feedbackExplanation.textContent = explanation;
+      feedbackExplanation.textContent = q.explanation || "";
       nextBtn.textContent = state.currentIndex === state.activeQuestions.length - 1 ? "סיום וסיכום תוצאות 🏆" : "לשאלה הבאה ←";
       feedbackBox.classList.remove("hidden");
       syncPlayerState(false);
@@ -456,6 +494,8 @@
       state.currentIndex = 0;
       state.score = 0;
       state.correctCount = 0;
+      state.wrongCount = 0;
+      state.answersHistory = [];
 
       displayRoomCode.textContent = state.roomCode;
       screenJoin.classList.add("hidden");
@@ -470,6 +510,8 @@
       state.currentIndex = 0;
       state.score = 0;
       state.correctCount = 0;
+      state.wrongCount = 0;
+      state.answersHistory = [];
       finishCard.classList.add("hidden");
       questionCard.classList.remove("hidden");
       loadQuestion();

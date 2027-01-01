@@ -157,14 +157,39 @@
           <p id="ai-status-msg" class="text-xs text-center hidden"></p>
         </div>
 
-        <!-- עורך שאלות בפורמט JSON -->
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-            <label class="text-sm font-medium text-slate-300">מאגר השאלות (ניתן לערוך ידנית או לטעון מקובץ)</label>
-            <button id="load-default-q-btn" type="button" class="text-xs text-amber-400 hover:underline cursor-pointer">טען מקובץ questions.json</button>
+        <!-- עורך שאלות בפורמט JSON + העלאה, גיבוי ותצוגה מקדימה -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-sm font-medium text-slate-300">מאגר השאלות</label>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="upload-json-input" type="file" accept=".json,application/json" class="hidden" />
+              <button id="toggle-preview-btn" type="button"
+                class="px-3 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 font-bold text-xs transition cursor-pointer">
+                👁️ תצוגה מקדימה
+              </button>
+              <button id="upload-json-btn" type="button"
+                class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs transition cursor-pointer">
+                📂 העלה JSON
+              </button>
+              <button id="download-json-btn" type="button"
+                class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 font-bold text-xs transition cursor-pointer">
+                ⬇️ הורד גיבוי JSON
+              </button>
+              <button id="load-default-q-btn" type="button"
+                class="text-xs text-amber-400 hover:underline cursor-pointer">
+                טען מ-questions.json
+              </button>
+            </div>
           </div>
+
+          <p id="json-upload-status" class="text-xs hidden"></p>
+
+          <!-- תיבת עריכת JSON -->
           <textarea id="admin-questions" rows="7" dir="ltr"
             class="w-full p-3 rounded-xl bg-slate-950 border border-slate-600 text-emerald-300 font-mono text-xs focus:outline-none focus:border-amber-400"></textarea>
+
+          <!-- אזור תצוגה מקדימה מסודרת של השאלות -->
+          <div id="questions-preview-box" class="hidden max-h-[420px] overflow-y-auto space-y-3 p-3 rounded-xl bg-slate-950 border border-indigo-500/40"></div>
         </div>
 
         <button id="save-room-btn" type="button"
@@ -173,14 +198,22 @@
         </button>
 
         <!-- תיבת הקישור לשיתוף -->
-        <div id="share-box" class="hidden p-4 rounded-xl bg-emerald-950/50 border border-emerald-500/40 space-y-2">
+        <div id="share-box" class="hidden p-4 rounded-xl bg-emerald-950/50 border border-emerald-500/40 space-y-3">
           <p class="text-sm font-bold text-emerald-300">✅ קישור ישיר לעמוד המשתתפים (ללא גישה למנהל):</p>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <input id="share-link-input" type="text" readonly dir="ltr"
-              class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 font-mono" />
+              class="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 font-mono" />
             <button id="copy-link-btn" type="button"
               class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer">
-              העתק קישור
+              📋 העתק קישור
+            </button>
+            <button id="share-whatsapp-btn" type="button"
+              class="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-500 text-white font-bold text-xs cursor-pointer">
+              💬 שתף בוואטסאפ
+            </button>
+            <button id="share-native-btn" type="button"
+              class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs cursor-pointer">
+              📤 שיתוף
             </button>
           </div>
         </div>
@@ -260,7 +293,8 @@
     let state = {
       unsubscribeAdminRoom: null,
       unsubscribeAllRooms: null,
-      allRoomsData: {}
+      allRoomsData: {},
+      isPreviewOpen: false
     };
 
     // אלמנטים
@@ -280,6 +314,14 @@
     const adminPlayersCount = document.getElementById("admin-players-count");
     const adminLeaderboardList = document.getElementById("admin-leaderboard-list");
 
+    // אלמנטי העלאה, גיבוי ותצוגה מקדימה
+    const uploadJsonBtn = document.getElementById("upload-json-btn");
+    const uploadJsonInput = document.getElementById("upload-json-input");
+    const downloadJsonBtn = document.getElementById("download-json-btn");
+    const togglePreviewBtn = document.getElementById("toggle-preview-btn");
+    const questionsPreviewBox = document.getElementById("questions-preview-box");
+    const jsonUploadStatus = document.getElementById("json-upload-status");
+
     // אלמנטי AI וניהול מספר קבצים
     const aiApiKeyInput = document.getElementById("ai-api-key");
     const aiKeyStatus = document.getElementById("ai-key-status");
@@ -296,7 +338,6 @@
     let selectedAiFiles = [];
     const MAX_TOTAL_BYTES = 15 * 1024 * 1024;
 
-    // יצירת קישור למשתתפים שמפנה תמיד ל-index.html (ולא ל-admin.html)
     function getParticipantShareUrl(roomCode) {
       const url = new URL("./index.html", window.location.href);
       url.searchParams.set("room", roomCode);
@@ -314,6 +355,136 @@
       if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
       return (bytes / (1024 * 1024)).toFixed(2) + " MB";
     }
+
+    // =========================================================================
+    // תצוגה מקדימה מסודרת של השאלות
+    // =========================================================================
+    function setPreviewMode(open) {
+      state.isPreviewOpen = open;
+      if (!open) {
+        questionsPreviewBox.classList.add("hidden");
+        adminQuestionsInput.classList.remove("hidden");
+        togglePreviewBtn.textContent = "👁️ תצוגה מקדימה";
+        return;
+      }
+
+      let parsed;
+      try {
+        parsed = JSON.parse(adminQuestionsInput.value);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          throw new Error("אין שאלות להצגה.");
+        }
+      } catch (e) {
+        state.isPreviewOpen = false;
+        alert("לא ניתן להציג תצוגה מקדימה – תוכן ה-JSON אינו תקין או ריק.");
+        return;
+      }
+
+      questionsPreviewBox.innerHTML = "";
+      parsed.forEach((q, idx) => {
+        const card = document.createElement("div");
+        card.className = "p-4 rounded-xl bg-slate-900 border border-slate-700 space-y-2.5";
+
+        const optionsHtml = (q.options || []).map((opt, oIdx) => {
+          const isCorrect = oIdx === q.correct;
+          return `
+            <div class="px-3 py-2 rounded-lg text-xs border ${
+              isCorrect
+                ? "bg-emerald-950/60 border-emerald-500/50 text-emerald-200 font-bold"
+                : "bg-slate-800/70 border-slate-700 text-slate-300"
+            }">
+              ${isCorrect ? "✅ " : "• "}${escapeHtml(opt)}
+            </div>
+          `;
+        }).join("");
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-amber-400">שאלה ${idx + 1}</span>
+            ${q.topic ? `<span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-bold">${escapeHtml(q.topic)}</span>` : ""}
+          </div>
+          <p class="text-sm font-bold text-white leading-snug">${escapeHtml(q.question || "")}</p>
+          <div class="grid grid-cols-1 gap-1.5">${optionsHtml}</div>
+          ${q.explanation ? `<p class="text-xs text-slate-400 pt-1 border-t border-slate-800"><span class="text-slate-300 font-bold">הסבר:</span> ${escapeHtml(q.explanation)}</p>` : ""}
+        `;
+        questionsPreviewBox.appendChild(card);
+      });
+
+      adminQuestionsInput.classList.add("hidden");
+      questionsPreviewBox.classList.remove("hidden");
+      togglePreviewBtn.textContent = "✏️ חזרה לעריכת JSON";
+    }
+
+    togglePreviewBtn.addEventListener("click", () => {
+      setPreviewMode(!state.isPreviewOpen);
+    });
+
+    // =========================================================================
+    // הורדת גיבוי JSON למחשב
+    // =========================================================================
+    downloadJsonBtn.addEventListener("click", () => {
+      let parsed;
+      try {
+        parsed = JSON.parse(adminQuestionsInput.value);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          throw new Error("אין שאלות להורדה");
+        }
+      } catch (e) {
+        return alert("אין מאגר שאלות תקין להורדה.");
+      }
+
+      const roomCode = (adminRoomInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") || "backup");
+      const blob = new Blob([JSON.stringify(parsed, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `questions-${roomCode}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    // =========================================================================
+    // העלאת קובץ JSON ישירות מהמחשב לתוך מאגר השאלות
+    // =========================================================================
+    uploadJsonBtn.addEventListener("click", () => {
+      uploadJsonInput.click();
+    });
+
+    uploadJsonInput.addEventListener("change", async () => {
+      const file = uploadJsonInput.files?.[0];
+      uploadJsonInput.value = "";
+      if (!file) return;
+
+      try {
+        const text = await fileToText(file);
+        const parsed = JSON.parse(text);
+
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          throw new Error("הקובץ חייב להכיל מערך שאלות (JSON Array) שאינו ריק.");
+        }
+
+        const isValid = parsed.every(
+          (q) => q && typeof q.question === "string" && Array.isArray(q.options) && q.options.length >= 2 && typeof q.correct === "number"
+        );
+        if (!isValid) {
+          throw new Error("חלק מהשאלות בקובץ חסרות שדות חובה (question, options, correct).");
+        }
+
+        adminQuestionsInput.value = JSON.stringify(parsed, null, 2);
+        adminCountInput.value = parsed.length;
+        if (state.isPreviewOpen) setPreviewMode(true);
+
+        jsonUploadStatus.className = "text-xs text-emerald-400 font-bold";
+        jsonUploadStatus.textContent = `✅ נטענו ${parsed.length} שאלות מהקובץ "${file.name}". לחץ על "שמור הגדרות" להפעלה.`;
+        jsonUploadStatus.classList.remove("hidden");
+      } catch (err) {
+        jsonUploadStatus.className = "text-xs text-rose-400 font-bold";
+        jsonUploadStatus.textContent = `שגיאה בטעינת הקובץ "${file.name}": ${err.message}`;
+        jsonUploadStatus.classList.remove("hidden");
+      }
+    });
 
     // שמירה וטעינה של מפתח API מקומית בדפדפן
     const savedApiKey = localStorage.getItem("trivia_gemini_api_key") || "";
@@ -472,6 +643,8 @@
 
         adminQuestionsInput.value = JSON.stringify(parsed, null, 2);
         adminCountInput.value = parsed.length;
+        jsonUploadStatus.classList.add("hidden");
+        if (state.isPreviewOpen) setPreviewMode(true);
 
         aiStatusMsg.className = "text-xs text-center text-emerald-400 font-bold";
         aiStatusMsg.textContent = `✅ נוצרו ${parsed.length} שאלות בהצלחה! לחץ למטה על "שמור הגדרות" כדי להפעיל את החדר.`;
@@ -589,9 +762,11 @@
         ? JSON.stringify(cfg.questions, null, 2)
         : (DEFAULT_QUESTIONS.length ? JSON.stringify(DEFAULT_QUESTIONS, null, 2) : "");
 
+      setPreviewMode(false);
       selectedAiFiles = [];
       renderSelectedFiles();
       aiStatusMsg.classList.add("hidden");
+      jsonUploadStatus.classList.add("hidden");
 
       shareLinkInput.value = getParticipantShareUrl(code);
       shareBox.classList.remove("hidden");
@@ -610,11 +785,13 @@
       adminTimeInput.value = 25;
       adminPasswordInput.value = "";
       adminQuestionsInput.value = DEFAULT_QUESTIONS.length ? JSON.stringify(DEFAULT_QUESTIONS, null, 2) : "";
+      setPreviewMode(false);
       selectedAiFiles = [];
       renderSelectedFiles();
       aiFileInput.value = "";
       aiTextInput.value = "";
       aiStatusMsg.classList.add("hidden");
+      jsonUploadStatus.classList.add("hidden");
       shareBox.classList.add("hidden");
 
       adminHub.classList.add("hidden");
@@ -624,6 +801,7 @@
 
     document.getElementById("back-to-hub-btn").addEventListener("click", () => {
       if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
+      setPreviewMode(false);
       adminEditor.classList.add("hidden");
       adminHub.classList.remove("hidden");
     });
@@ -636,10 +814,14 @@
     document.getElementById("load-default-q-btn").addEventListener("click", async () => {
       await loadExternalQuestions();
       if (DEFAULT_QUESTIONS.length === 0) {
-        return alert("לא נמצא קובץ questions.json. תוכל להשתמש במחולל ה-AI למעלה או להעלות את questions.json ל-GitHub.");
+        return alert("לא נמצא קובץ questions.json. תוכל להשתמש במחולל ה-AI למעלה, להעלות קובץ JSON מהמחשב, או להעלות את questions.json ל-GitHub.");
       }
       adminQuestionsInput.value = JSON.stringify(DEFAULT_QUESTIONS, null, 2);
       adminCountInput.value = DEFAULT_QUESTIONS.length;
+      if (state.isPreviewOpen) setPreviewMode(true);
+      jsonUploadStatus.className = "text-xs text-amber-300 font-bold";
+      jsonUploadStatus.textContent = `✅ נטענו ${DEFAULT_QUESTIONS.length} שאלות מקובץ questions.json.`;
+      jsonUploadStatus.classList.remove("hidden");
     });
 
     function listenAdminRoom(roomCode) {
@@ -670,7 +852,7 @@
           throw new Error("רשימת השאלות ריקה");
         }
       } catch (e) {
-        return alert("אין שאלות תקינות לשמירה. השתמש במחולל ה-AI למעלה, טען מ-questions.json, או הדבק JSON תקין.");
+        return alert("אין שאלות תקינות לשמירה. השתמש במחולל ה-AI למעלה, העלה קובץ JSON מהמחשב, טען מ-questions.json, או הדבק JSON תקין.");
       }
 
       try {
@@ -692,12 +874,41 @@
       }
     });
 
+    // =========================================================================
+    // כפתורי העתקה ושיתוף (וואטסאפ + שיתוף מובנה)
+    // =========================================================================
     document.getElementById("copy-link-btn").addEventListener("click", () => {
       shareLinkInput.select();
       navigator.clipboard.writeText(shareLinkInput.value);
       const btn = document.getElementById("copy-link-btn");
       btn.textContent = "הועתק! ✅";
-      setTimeout(() => (btn.textContent = "העתק קישור"), 2000);
+      setTimeout(() => (btn.textContent = "📋 העתק קישור"), 2000);
+    });
+
+    document.getElementById("share-whatsapp-btn").addEventListener("click", () => {
+      const link = shareLinkInput.value;
+      const title = adminTitleInput.value.trim() || "חידון טריוויה";
+      const text = `הוזמנת להשתתף בחידון "${title}"! 🎯\nלהצטרפות לחץ כאן:\n${link}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+    });
+
+    document.getElementById("share-native-btn").addEventListener("click", async () => {
+      const link = shareLinkInput.value;
+      const title = adminTitleInput.value.trim() || "חידון טריוויה";
+      const text = `הוזמנת להשתתף בחידון "${title}"!`;
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text, url: link });
+        } catch (err) {
+          // המשתמש ביטל את השיתוף
+        }
+      } else {
+        navigator.clipboard.writeText(link);
+        const btn = document.getElementById("share-native-btn");
+        btn.textContent = "הקישור הועתק! ✅";
+        setTimeout(() => (btn.textContent = "📤 שיתוף"), 2000);
+      }
     });
 
     document.getElementById("admin-reset-room-btn").addEventListener("click", () => {
@@ -712,6 +923,7 @@
       if (db) {
         await remove(ref(db, `rooms/${roomCode}`));
         if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
+        setPreviewMode(false);
         adminEditor.classList.add("hidden");
         adminHub.classList.remove("hidden");
       }

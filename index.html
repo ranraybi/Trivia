@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>טריוויה לבגרות בהיסטוריה – תקופת המנדט הבריטי</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap');
+    body { font-family: 'Heebo', sans-serif; }
+    .progress-transition { transition: width 0.4s ease-in-out; }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- כותרת עליונה -->
+  <header class="bg-slate-800 border-b border-slate-700 py-4 px-6 shadow-md">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl md:text-2xl font-black text-amber-400">טריוויה לבגרות בהיסטוריה</h1>
+        <p class="text-xs md:text-sm text-slate-400">תקופת המנדט הבריטי בארץ ישראל • משחק תחרותי בזמן אמת</p>
+      </div>
+      <div id="connection-badge" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-700 text-slate-300">
+        בודק חיבור...
+      </div>
+    </div>
+  </header>
+
+  <!-- תוכן ראשי -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-4 md:p-6">
+
+    <!-- מסך כניסה -->
+    <section id="screen-join" class="max-w-md mx-auto mt-10 bg-slate-800 border border-slate-700 rounded-2xl p-6 md:p-8 shadow-xl">
+      <h2 class="text-2xl font-bold mb-2 text-center">הצטרפות למשחק</h2>
+      <p class="text-sm text-slate-400 text-center mb-6">הכנס שם וקוד חדר כדי להתחרות מול כולם בו-זמנית</p>
+
+      <form id="join-form" class="space-y-4">
+        <div>
+          <label for="player-name" class="block text-sm font-medium text-slate-300 mb-1">שם המשתתף</label>
+          <input id="player-name" type="text" required maxlength="20" placeholder="לדוגמה: דניאל"
+            class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div>
+          <label for="room-code" class="block text-sm font-medium text-slate-300 mb-1">קוד חדר (זהה לכל המתחרים)</label>
+          <input id="room-code" type="text" required maxlength="16" value="MANDATE2027"
+            class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-600 text-white uppercase tracking-wider focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <button type="submit"
+          class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-lg transition cursor-pointer">
+          התחל משחק
+        </button>
+      </form>
+    </section>
+
+    <!-- מסך משחק + לוח מתחרים חי -->
+    <section id="screen-game" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- אזור השאלה -->
+      <div class="lg:col-span-2 flex flex-col gap-4">
+        <div id="question-card" class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl">
+          <div class="flex items-center justify-between text-sm text-slate-400 mb-3">
+            <span id="question-topic" class="px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 font-bold">נושא</span>
+            <span id="question-counter" class="font-bold text-slate-300">שאלה 1 מתוך 16</span>
+          </div>
+
+          <!-- סרגל זמן -->
+          <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden mb-5">
+            <div id="timer-bar" class="bg-amber-400 h-full w-full transition-all duration-1000 ease-linear"></div>
+          </div>
+
+          <h3 id="question-text" class="text-xl md:text-2xl font-bold leading-snug mb-6">טוען שאלה...</h3>
+
+          <div id="options-container" class="grid grid-cols-1 gap-3"></div>
+
+          <!-- משוב והסבר לאחר מענה -->
+          <div id="feedback-box" class="hidden mt-5 p-4 rounded-xl border text-sm leading-relaxed">
+            <p id="feedback-title" class="font-bold text-base mb-1"></p>
+            <p id="feedback-explanation" class="text-slate-200"></p>
+            <button id="next-btn"
+              class="mt-4 px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition cursor-pointer">
+              לשאלה הבאה ←
+            </button>
+          </div>
+        </div>
+
+        <!-- מסך סיום אישי -->
+        <div id="finish-card" class="hidden bg-slate-800 border border-amber-500/40 rounded-2xl p-8 text-center shadow-xl">
+          <div class="text-5xl mb-3">🏆</div>
+          <h2 class="text-3xl font-black text-amber-400 mb-2">סיימת את המשחק!</h2>
+          <p id="final-summary" class="text-lg text-slate-200 mb-6"></p>
+          <p class="text-sm text-slate-400 mb-6">ניתן להמשיך לעקוב בלוח המתחרים בזמן אמת עד שכולם מסיימים.</p>
+          <button id="play-again-btn"
+            class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition cursor-pointer">
+            שחק שוב
+          </button>
+        </div>
+      </div>
+
+      <!-- לוח התקדמות מתחרים בזמן אמת -->
+      <aside class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl flex flex-col max-h-[80vh]">
+        <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+          <div>
+            <h3 class="font-bold text-lg text-amber-400">התקדמות המתחרים</h3>
+            <p class="text-xs text-slate-400">חדר: <span id="display-room-code" class="font-mono text-slate-200"></span></p>
+          </div>
+          <span id="players-count" class="text-xs bg-slate-700 px-2.5 py-1 rounded-full font-bold">0 משתתפים</span>
+        </div>
+
+        <div id="leaderboard-list" class="space-y-3 overflow-y-auto flex-1 pl-1"></div>
+
+        <div class="pt-4 mt-4 border-t border-slate-700 flex justify-between items-center text-xs text-slate-400">
+          <button id="leave-btn" class="text-rose-400 hover:text-rose-300 font-medium cursor-pointer">יציאה מהחדר</button>
+          <button id="reset-room-btn" class="text-slate-400 hover:text-white cursor-pointer" title="מנקה את כל המשתתפים מהחדר">איפוס חדר</button>
+        </div>
+      </aside>
+    </section>
+
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // =========================================================================
+    // הדבק כאן את פרטי ה-firebaseConfig שלך (חובה לכלול databaseURL!)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "PASTE_YOUR_API_KEY",
+      authDomain: "PASTE_YOUR_AUTH_DOMAIN",
+      databaseURL: "PASTE_YOUR_DATABASE_URL",
+      projectId: "PASTE_YOUR_PROJECT_ID",
+      storageBucket: "PASTE_YOUR_STORAGE_BUCKET",
+      messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID",
+      appId: "PASTE_YOUR_APP_ID"
+    };
+
+    const badge = document.getElementById("connection-badge");
+    const isFirebaseConfigured = Boolean(
+      firebaseConfig.databaseURL &&
+      !firebaseConfig.databaseURL.includes("PASTE_YOUR_")
+    );
+
+    let db = null;
+
+    if (isFirebaseConfigured) {
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getDatabase(app);
+        badge.textContent = "מחובר ל-Firebase (זמן אמת)";
+        badge.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+      } catch (err) {
+        console.error("Firebase init error:", err);
+        badge.textContent = "שגיאה בחיבור ל-Firebase – עובר למצב מקומי";
+        badge.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30";
+      }
+    } else {
+      badge.textContent = "מצב תרגול מקומי (חסר databaseURL)";
+      badge.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30";
+    }
+
+    // =========================================================================
+    // מאגר השאלות (16 שאלות, 4 נושאים מתוך דף הסיכום)
+    // =========================================================================
+    const QUESTIONS = [
+      {
+        topic: "הצהרת בלפור (1917)",
+        question: "מה היה אחד האינטרסים המלחמתיים של בריטניה במתן הצהרת בלפור בנובמבר 1917?",
+        options: [
+          "רצון שיהודי ארה\"ב ילחצו על מדינתם להצטרף למדינות ההסכמה",
+          "ניסיון לחתום על הסכם שלום מיידי עם האימפריה העות'מאנית",
+          "דרישה צרפתית לחלק את ארץ ישראל לשתי מדינות",
+          "רצון להקים בסיס ימי בחיפה בשיתוף גרמניה"
+        ],
+        correct: 0,
+        explanation: "הרקע למתן ההצהרה כלל רצון שיהודי ארה\"ב ילחצו על מדינתם להצטרף למדינות ההסכמה במלחמת העולם הראשונה."
+      },
+      {
+        topic: "הצהרת בלפור (1917)",
+        question: "אילו פעילים וגופים ציוניים תרמו במאמציהם להשגת הצהרת בלפור?",
+        options: [
+          "חיים ויצמן, זאב ז'בוטינסקי, יוסף טרומפלדור ומחתרת ניל\"י",
+          "ארגון ההגנה, האצ\"ל ופלוגת הנוטרים",
+          "חברי ועדת פיל ומשפחות אל-נשאשיבי ואל-חוסייני",
+          "מנהיגי העלייה הרביעית והחמישית בלבד"
+        ],
+        correct: 0,
+        explanation: "מתן ההצהרה הושפע גם ממאמציהם של פעילים ציוניים כגון חיים ויצמן, זאב ז'בוטינסקי, יוסף טרומפלדור ומחתרת ניל\"י."
+      },
+      {
+        topic: "הצהרת בלפור (1917)",
+        question: "מדוע עוררה הצהרת בלפור תקווה ממשית והתלהבות גדולה ביישוב היהודי?",
+        options: [
+          "כי בזמן ההצהרה בריטניה כבר עמדה לכבוש את הארץ, מה שהפך את ההבטחה לממשית",
+          "כי האימפריה העות'מאנית אישרה את ההצהרה במקביל",
+          "כי ההצהרה קבעה תאריך מדויק להקמת המדינה בתוך שנה",
+          "כי בריטניה העבירה מיד את השלטון הצבאי לידי ההנהגה הציונית"
+        ],
+        correct: 0,
+        explanation: "העובדה שבריטניה כבר עמדה לכבוש את הארץ הפכה את ההבטחה לממשית והובילה לחגיגות נרחבות."
+      },
+      {
+        topic: "הצהרת בלפור (1917)",
+        question: "איזה תאריך קרא היישוב היהודי לציין כחג לאומי בעקבות הצהרת בלפור?",
+        options: [
+          "ב' בנובמבר",
+          "י\"ד באייר",
+          "כ\"ט בנובמבר",
+          "א' בספטמבר"
+        ],
+        correct: 0,
+        explanation: "בעקבות ההצהרה נערכו חגיגות נרחבות ועלתה קריאה לציין את ב' בנובמבר כחג לאומי."
+      },
+      {
+        topic: "המנדט הבריטי (1920–1948)",
+        question: "מה הייתה המהות של 'שיטת המנדט' שנוצרה לאחר מלחמת העולם הראשונה?",
+        options: [
+          "ייפוי כוח זמני למעצמות לשלוט בשטח ולהכין את הלאומים לעצמאות הדרגתית",
+          "סיפוח קבוע של השטחים הכבושים לאימפריה הבריטית והצרפתית",
+          "הענקת עצמאות מיידית ומוחלטת לכל עמי המזרח התיכון",
+          "הקמת שלטון משותף של בריטניה והאימפריה העות'מאנית"
+        ],
+        correct: 0,
+        explanation: "ברוח הלאומיות והמאיסה באימפריאליזם הוחלט על שליחות זמנית (ייפוי כוח) להכנת הלאומים לעצמאות הדרגתית."
+      },
+      {
+        topic: "המנדט הבריטי (1920–1948)",
+        question: "כיצד התייחס כתב המנדט הבריטי על ארץ ישראל לאוכלוסייה הערבית?",
+        options: [
+          "הכיר בזכויותיה האזרחיות והדתיות, אך לא בשאיפותיה הלאומיות",
+          "הכיר בזכותה להקמת מדינה ערבית עצמאית מיד עם כניסת המנדט",
+          "שלל את זכויותיה האזרחיות והדתיות באופן מוחלט",
+          "הבטיח את צירוף ארץ ישראל לממלכת סוריה הגדולה"
+        ],
+        correct: 0,
+        explanation: "כתב המנדט הכיר בזכויות האזרחיות והדתיות של הערבים, אך לא בשאיפותיהם הלאומיות."
+      },
+      {
+        topic: "המנדט הבריטי (1920–1948)",
+        question: "מה השתמע מכתב המנדט הבריטי על ארץ ישראל עבור היישוב היהודי?",
+        options: [
+          "שתקום בשטח ארץ ישראל מדינה יהודית בלבד",
+          "שארץ ישראל תחולק מיד בין שלוש מדינות",
+          "שהצהרת בלפור מבוטלת לטובת שלטון בינלאומי",
+          "שעליית יהודים תיאסר לחלוטין עד 1948"
+        ],
+        correct: 0,
+        explanation: "כתב המנדט כלל התחייבות להגשמת הצהרת בלפור ללא הכרה בלאומיות הערבית – ומכאן השתמע שתקום מדינה יהודית בלבד."
+      },
+      {
+        topic: "הלאומיות הערבית",
+        question: "איזה מרכיב בפסיפס הזהויות של ערביי הארץ בתקופה העות'מאנית היה מרכיב טכני בלבד?",
+        options: [
+          "הזהות העות'מאנית",
+          "הזהות הדתית",
+          "הזהות השבטית-משפחתית",
+          "הזהות הערבית המשותפת למוסלמים ונוצרים"
+        ],
+        correct: 0,
+        explanation: "לפני מלה\"ע ה-1 כללו מרכיבי הזהות זהות דתית, ערבית, שבטית ואזורית, ואילו הזהות העות'מאנית הייתה מרכיב טכני בלבד."
+      },
+      {
+        topic: "הלאומיות הערבית",
+        question: "אילו שתי משפחות משפיעות מייצגות את הזהות השבטית-משפחתית של ערביי הארץ לפני מלה\"ע ה-1?",
+        options: [
+          "אל-נשאשיבי ואל-חוסייני",
+          "פייסל ובלפור",
+          "אל-חוסייני וניל\"י",
+          "פיל ואל-נשאשיבי"
+        ],
+        correct: 0,
+        explanation: "הזהות השבטית-משפחתית התבטאה בהשתייכות למשפחות משפיעות כמו אל-נשאשיבי ואל-חוסייני."
+      },
+      {
+        topic: "הלאומיות הערבית",
+        question: "מה הוביל את ערביי הארץ לזנוח את הזיקה ל'סוריה הגדולה' ולגבש זהות לאומית פלסטינית מקומית?",
+        options: [
+          "קריסת המדינה הסורית של פייסל ב-1920, הפרדת 'פלסטין' וההתנגדות לציונות",
+          "קבלת עצמאות מלאה מממלכת פייסל בשנת 1924",
+          "החלטת ועדת פיל לחבר את הגליל העליון לסוריה",
+          "תמיכת האימפריה העות'מאנית בהקמת מדינה פלסטינית"
+        ],
+        correct: 0,
+        explanation: "לאחר נפילת המדינה הסורית של פייסל ב-1920 והפרדת 'פלסטין', ומתוך התנגדות לציונות, גיבשו ערביי הארץ זהות פלסטינית מקומית."
+      },
+      {
+        topic: "הלאומיות הערבית",
+        question: "מה נקבע בשנת 1924 בעקבות מאבק היישוב היהודי בנושא גבולות הארץ?",
+        options: [
+          "שורטט קו גבול צפוני חדש שכלל את מושבות הגליל העליון במנדט הבריטי",
+          "הופרדה ירושלים משטח המנדט הבריטי",
+          "מושבות הגליל העליון הועברו לשליטת המנדט הצרפתי",
+          "בוטלו הגבולות בין ארץ ישראל ל'סוריה הגדולה'"
+        ],
+        correct: 0,
+        explanation: "בשנת 1924, לאחר מאבק ביישוב היהודי, שורטט קו גבול צפוני חדש שכלל את מושבות הגליל העליון במנדט הבריטי."
+      },
+      {
+        topic: "העימות היהודי-ערבי",
+        question: "מה היה אחד הגורמים המרכזיים לפרוץ המרד הערבי הגדול (1936–1939)?",
+        options: [
+          "גידול היישוב בעליות 4–5, עצמאות חלק ממדינות ערב וניסיונות פיוס בריטיים שהתפרשו כחולשה",
+          "הקמת ארגון ההגנה בשנת 1936 ופירוק המנדט הבריטי",
+          "המלצת ועדת פיל להעביר את כל שטח הארץ ליישוב היהודי",
+          "נפילת השלטון הנאצי בגרמניה והפסקת העלייה היהודית"
+        ],
+        correct: 0,
+        explanation: "הרקע למרד כלל את גידול היישוב (עליות 4–5), עצמאות חלק ממדינות ערב, עליית השלטון הנאצי וניסיונות פיוס בריטיים שהתפרשו כחולשה."
+      },
+      {
+        topic: "העימות היהודי-ערבי",
+        question: "מה הייתה המלצת ועדת פיל בשנת 1937?",
+        options: [
+          "חלוקת הארץ: רוב השטח לערבים, חלק קטן ליהודים ומובלעת בריטית צרה בין ירושלים ליפו",
+          "הקמת מדינה יהודית אחת בכל שטח ארץ ישראל ללא מובלעת בריטית",
+          "חלוקה שווה של 50% ליהודים ו-50% לערבים",
+          "העברת השליטה בארץ ישראל לידי צרפת"
+        ],
+        correct: 0,
+        explanation: "ועדת פיל (1937) המליצה לחלק את הארץ: רוב השטח לערבים, חלק קטן ליהודים ומובלעת בריטית צרה בין ירושלים ליפו."
+      },
+      {
+        topic: "העימות היהודי-ערבי",
+        question: "מתי הוקם ארגון 'ההגנה' ומתי התפלגו ממנו חברים והקימו את האצ\"ל?",
+        options: [
+          "'ההגנה' הוקם ב-1920 והאצ\"ל הוקם ב-1931",
+          "'ההגנה' הוקם ב-1917 והאצ\"ל הוקם ב-1937",
+          "'ההגנה' הוקם ב-1924 והאצ\"ל הוקם ב-1939",
+          "שני הארגונים הוקמו יחד בשנת 1936"
+        ],
+        correct: 0,
+        explanation: "ארגון 'ההגנה' הוקם ב-1920 ככוח מגן כלל-ארצי (לימים הבסיס לצה\"ל), וב-1931 התפלגו חברים והקימו את האצ\"ל."
+      },
+      {
+        topic: "העימות היהודי-ערבי",
+        question: "כיצד נימקו מצדדי ה'הבלגה' (ההגנה) את עמדתם מההיבט המוסרי והמדיני?",
+        options: [
+          "שמירה על טוהר הנשק ואי-פגיעה בחפים מפשע, וחשש שטרור יוביל לאובדן תמיכת הבריטים ויהודי העולם",
+          "נקמה והרתעה מצדיקות פגיעה בכלל האוכלוסייה הערבית כדי להפגין עוצמה",
+          "תגובה תביא מיד להרתעה ולסיום הסכסוך מצד הערבים",
+          "הבלגה נועדה לאפשר לבריטים לפרק את פלוגת הנוטרים"
+        ],
+        correct: 0,
+        explanation: "מצדדי ההבלגה הדגישו שמירה על טוהר הנשק ואי-פגיעה בחפים מפשע (מוסרית), וחשש מאובדן תמיכת הבריטים ויהודי העולם (מדינית)."
+      },
+      {
+        topic: "העימות היהודי-ערבי",
+        question: "כיצד השפיעה התערבות מדינות ערב בסכסוך בארץ ישראל על יהודי ארצות האיסלאם?",
+        options: [
+          "הגבירה את העוינות, השנאה וההתנכלות ליהודים (כולל 'הפרהוד')",
+          "הובילה להגנה רשמית ולשיפור מעמדם המשפטי של היהודים",
+          "גרמה למדינות ערב לתמוך בהצהרת בלפור",
+          "לא הייתה לה כל השפעה על יהודי ארצות האיסלאם"
+        ],
+        correct: 0,
+        explanation: "התערבות מדינות ערב בסכסוך הגבירה את העוינות, השנאה וההתנכלות ליהודים בארצות האיסלאם, כולל 'הפרהוד'."
+      }
+    ];
+
+    const QUESTION_TIME_SEC = 25;
+    let state = {
+      playerId: "p_" + Math.random().toString(36).substring(2, 10),
+      playerName: "",
+      roomCode: "",
+      currentIndex: 0,
+      score: 0,
+      correctCount: 0,
+      streak: 0,
+      answered: false,
+      timeLeft: QUESTION_TIME_SEC,
+      timerInterval: null,
+      unsubscribe: null
+    };
+
+    const screenJoin = document.getElementById("screen-join");
+    const screenGame = document.getElementById("screen-game");
+    const joinForm = document.getElementById("join-form");
+    const questionCard = document.getElementById("question-card");
+    const questionTopic = document.getElementById("question-topic");
+    const questionCounter = document.getElementById("question-counter");
+    const questionText = document.getElementById("question-text");
+    const optionsContainer = document.getElementById("options-container");
+    const timerBar = document.getElementById("timer-bar");
+    const feedbackBox = document.getElementById("feedback-box");
+    const feedbackTitle = document.getElementById("feedback-title");
+    const feedbackExplanation = document.getElementById("feedback-explanation");
+    const nextBtn = document.getElementById("next-btn");
+    const finishCard = document.getElementById("finish-card");
+    const finalSummary = document.getElementById("final-summary");
+    const leaderboardList = document.getElementById("leaderboard-list");
+    const playersCount = document.getElementById("players-count");
+    const displayRoomCode = document.getElementById("display-room-code");
+
+    function getShuffledOptions(q) {
+      const items = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correct }));
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+      }
+      return items;
+    }
+
+    function syncPlayerState(finished = false) {
+      const payload = {
+        name: state.playerName,
+        score: state.score,
+        currentQuestion: finished ? QUESTIONS.length : state.currentIndex,
+        totalQuestions: QUESTIONS.length,
+        correctCount: state.correctCount,
+        streak: state.streak,
+        finished,
+        updatedAt: Date.now()
+      };
+
+      if (db) {
+        const playerRef = ref(db, `rooms/${state.roomCode}/players/${state.playerId}`);
+        set(playerRef, payload).catch((err) => console.error("Sync error:", err));
+      } else {
+        renderLeaderboard({ [state.playerId]: payload });
+      }
+    }
+
+    function listenToRoom() {
+      if (!db) return;
+      const roomRef = ref(db, `rooms/${state.roomCode}/players`);
+      state.unsubscribe = onValue(roomRef, (snapshot) => {
+        const data = snapshot.val() || {};
+        renderLeaderboard(data);
+      }, (err) => {
+        console.error("Listen error:", err);
+      });
+    }
+
+    function renderLeaderboard(playersObj) {
+      const players = Object.entries(playersObj).map(([id, p]) => ({ id, ...p }));
+      players.sort((a, b) => b.score - a.score || b.currentQuestion - a.currentQuestion);
+
+      playersCount.textContent = `${players.length} משתתפים`;
+      leaderboardList.innerHTML = "";
+
+      players.forEach((p, index) => {
+        const isMe = p.id === state.playerId;
+        const percent = Math.min(100, Math.round((p.currentQuestion / (p.totalQuestions || QUESTIONS.length)) * 100));
+        const rankEmoji = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `${index + 1}.`;
+
+        const card = document.createElement("div");
+        card.className = `p-3 rounded-xl border ${isMe ? "bg-indigo-950/60 border-indigo-400" : "bg-slate-900/70 border-slate-700"}`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="flex items-center gap-2 font-bold text-sm truncate">
+              <span>${rankEmoji}</span>
+              <span class="truncate">${escapeHtml(p.name)} ${isMe ? '<span class="text-xs text-indigo-300">(את/ה)</span>' : ""}</span>
+            </div>
+            <span class="font-black text-amber-400 text-sm">${p.score} נק'</span>
+          </div>
+          <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden mb-1">
+            <div class="progress-transition h-full ${p.finished ? "bg-emerald-400" : "bg-amber-400"}" style="width: ${percent}%"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>${p.finished ? "סיים! ✅" : `שאלה ${Math.min(p.currentQuestion + 1, QUESTIONS.length)} מתוך ${QUESTIONS.length}`}</span>
+            <span>${p.correctCount || 0} נכונות</span>
+          </div>
+        `;
+        leaderboardList.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      }[m]));
+    }
+
+    function loadQuestion() {
+      clearInterval(state.timerInterval);
+      state.answered = false;
+      state.timeLeft = QUESTION_TIME_SEC;
+      feedbackBox.classList.add("hidden");
+
+      const q = QUESTIONS[state.currentIndex];
+      questionTopic.textContent = q.topic;
+      questionCounter.textContent = `שאלה ${state.currentIndex + 1} מתוך ${QUESTIONS.length}`;
+      questionText.textContent = q.question;
+
+      optionsContainer.innerHTML = "";
+      const shuffled = getShuffledOptions(q);
+
+      shuffled.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.className = "w-full text-right p-4 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-600 transition font-medium cursor-pointer";
+        btn.textContent = opt.text;
+        btn.onclick = () => handleAnswer(btn, opt.isCorrect, q.explanation, shuffled);
+        optionsContainer.appendChild(btn);
+      });
+
+      updateTimerBar();
+      state.timerInterval = setInterval(() => {
+        state.timeLeft--;
+        updateTimerBar();
+        if (state.timeLeft <= 0) {
+          clearInterval(state.timerInterval);
+          handleTimeout(q.explanation, shuffled);
+        }
+      }, 1000);
+
+      syncPlayerState(false);
+    }
+
+    function updateTimerBar() {
+      const pct = Math.max(0, (state.timeLeft / QUESTION_TIME_SEC) * 100);
+      timerBar.style.width = `${pct}%`;
+      timerBar.className = `h-full transition-all duration-1000 ease-linear ${pct < 30 ? "bg-rose-500" : "bg-amber-400"}`;
+    }
+
+    function lockOptions(shuffled) {
+      const buttons = optionsContainer.querySelectorAll("button");
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove("hover:bg-slate-700", "cursor-pointer");
+        if (shuffled[idx].isCorrect) {
+          btn.classList.add("bg-emerald-600/30", "border-emerald-400", "text-emerald-200");
+        }
+      });
+    }
+
+    function handleAnswer(clickedBtn, isCorrect, explanation, shuffled) {
+      if (state.answered) return;
+      state.answered = true;
+      clearInterval(state.timerInterval);
+      lockOptions(shuffled);
+
+      if (isCorrect) {
+        const speedBonus = Math.round((state.timeLeft / QUESTION_TIME_SEC) * 50);
+        const gained = 100 + speedBonus;
+        state.score += gained;
+        state.correctCount++;
+        state.streak++;
+
+        feedbackBox.className = "mt-5 p-4 rounded-xl border border-emerald-500/40 bg-emerald-950/40 text-sm leading-relaxed";
+        feedbackTitle.textContent = `תשובה נכונה! (+${gained} נקודות)`;
+        feedbackTitle.className = "font-bold text-base mb-1 text-emerald-400";
+      } else {
+        state.streak = 0;
+        clickedBtn.classList.add("bg-rose-600/30", "border-rose-500", "text-rose-200");
+
+        feedbackBox.className = "mt-5 p-4 rounded-xl border border-rose-500/40 bg-rose-950/40 text-sm leading-relaxed";
+        feedbackTitle.textContent = "לא נכון הפעם";
+        feedbackTitle.className = "font-bold text-base mb-1 text-rose-400";
+      }
+
+      feedbackExplanation.textContent = explanation;
+      nextBtn.textContent = state.currentIndex === QUESTIONS.length - 1 ? "סיום וסיכום תוצאות 🏆" : "לשאלה הבאה ←";
+      feedbackBox.classList.remove("hidden");
+      syncPlayerState(false);
+    }
+
+    function handleTimeout(explanation, shuffled) {
+      if (state.answered) return;
+      state.answered = true;
+      state.streak = 0;
+      lockOptions(shuffled);
+
+      feedbackBox.className = "mt-5 p-4 rounded-xl border border-amber-500/40 bg-amber-950/40 text-sm leading-relaxed";
+      feedbackTitle.textContent = "נגמר הזמן!";
+      feedbackTitle.className = "font-bold text-base mb-1 text-amber-400";
+      feedbackExplanation.textContent = explanation;
+      nextBtn.textContent = state.currentIndex === QUESTIONS.length - 1 ? "סיום וסיכום תוצאות 🏆" : "לשאלה הבאה ←";
+      feedbackBox.classList.remove("hidden");
+      syncPlayerState(false);
+    }
+
+    nextBtn.addEventListener("click", () => {
+      state.currentIndex++;
+      if (state.currentIndex < QUESTIONS.length) {
+        loadQuestion();
+      } else {
+        finishGame();
+      }
+    });
+
+    function finishGame() {
+      clearInterval(state.timerInterval);
+      questionCard.classList.add("hidden");
+      finishCard.classList.remove("hidden");
+      finalSummary.textContent = `צברת ${state.score} נקודות וענית נכון על ${state.correctCount} מתוך ${QUESTIONS.length} שאלות.`;
+      syncPlayerState(true);
+    }
+
+    joinForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.playerName = document.getElementById("player-name").value.trim();
+      state.roomCode = document.getElementById("room-code").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      if (!state.playerName || !state.roomCode) return;
+
+      displayRoomCode.textContent = state.roomCode;
+      screenJoin.classList.add("hidden");
+      screenGame.classList.remove("hidden");
+
+      listenToRoom();
+      loadQuestion();
+    });
+
+    document.getElementById("play-again-btn").addEventListener("click", () => {
+      state.currentIndex = 0;
+      state.score = 0;
+      state.correctCount = 0;
+      state.streak = 0;
+      finishCard.classList.add("hidden");
+      questionCard.classList.remove("hidden");
+      loadQuestion();
+    });
+
+    document.getElementById("leave-btn").addEventListener("click", () => {
+      clearInterval(state.timerInterval);
+      if (db) {
+        remove(ref(db, `rooms/${state.roomCode}/players/${state.playerId}`));
+        if (state.unsubscribe) state.unsubscribe();
+      }
+      location.reload();
+    });
+
+    document.getElementById("reset-room-btn").addEventListener("click", () => {
+      if (!confirm("למחוק את כל המשתתפים והניקוד בחדר הנוכחי?")) return;
+      if (db) {
+        remove(ref(db, `rooms/${state.roomCode}/players`));
+      }
+    });
+  </script>
+</body>
+</html>
+```[cite: 1, 2, 3, 4]

@@ -47,7 +47,7 @@
 
         <div id="room-code-wrapper">
           <label for="room-code" class="block text-sm font-medium text-slate-300 mb-1">קוד חדר</label>
-          <input id="room-code" type="text" required maxlength="20" value="MANDATE2027"
+          <input id="room-code" type="text" required maxlength="20" placeholder="לדוגמה: QUIZ1234"
             class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-600 text-white uppercase tracking-wider focus:outline-none focus:border-amber-400" />
         </div>
 
@@ -100,7 +100,7 @@
         </div>
       </div>
 
-      <!-- לוח התקדמות מתחרים (למשתתף) -->
+      <!-- לוח התקדמות מתחרים -->
       <aside class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl flex flex-col max-h-[80vh]">
         <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
           <div>
@@ -122,7 +122,7 @@
     <!-- ==================== עמוד מנהל (נפתח ב-5 לחיצות על הכותרת) ==================== -->
     <section id="screen-admin" class="hidden space-y-6">
 
-      <!-- שלב 1 במנהל: מסך הבית של החדרים (כפתור פתיחת חדר + רשימת חדרים קיימים) -->
+      <!-- שלב 1 במנהל: מסך הבית של החדרים -->
       <div id="admin-hub" class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700 pb-4">
           <div>
@@ -149,14 +149,14 @@
         </div>
       </div>
 
-      <!-- שלב 2 במנהל: עריכת חדר ספציפי + מעקב חי (מוסתר עד בחירה/פתיחת חדר) -->
+      <!-- שלב 2 במנהל: עריכת חדר ספציפי + מעקב חי -->
       <div id="admin-editor" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         <!-- הגדרות חידון ויצירת קישור -->
         <div class="lg:col-span-2 bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
             <div class="flex items-center gap-2">
-              <h3 id="admin-editor-heading" class="text-xl font-black text-amber-400">הגדרות חדר</h3>
+              <h3 class="text-xl font-black text-amber-400">הגדרות חדר</h3>
               <span id="admin-mode-badge" class="text-xs px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 font-bold">חדר חדש</span>
             </div>
             <button id="back-to-hub-btn" type="button"
@@ -168,7 +168,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-medium text-slate-300 mb-1">שם החידון</label>
-              <input id="admin-title" type="text" value="תקופת המנדט הבריטי בארץ ישראל"
+              <input id="admin-title" type="text" placeholder="לדוגמה: בגרות בהיסטוריה"
                 class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
             </div>
 
@@ -183,7 +183,7 @@
 
             <div>
               <label class="block text-sm font-medium text-slate-300 mb-1">כמות שאלות במשחק</label>
-              <input id="admin-count" type="number" min="1" max="100" value="16"
+              <input id="admin-count" type="number" min="1" max="100" value="10"
                 class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
             </div>
 
@@ -205,12 +205,12 @@
           <!-- עורך שאלות בפורמט JSON -->
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-              <label class="text-sm font-medium text-slate-300">מאגר השאלות (פורמט JSON – ניתן להחליף בכל נושא)</label>
-              <button id="load-default-q-btn" type="button" class="text-xs text-amber-400 hover:underline cursor-pointer">טען שאלות ברירת מחדל (המנדט הבריטי)</button>
+              <label class="text-sm font-medium text-slate-300">מאגר השאלות (פורמט JSON)</label>
+              <button id="load-default-q-btn" type="button" class="text-xs text-amber-400 hover:underline cursor-pointer">טען שאלות מקובץ questions.json</button>
             </div>
             <textarea id="admin-questions" rows="8" dir="ltr"
               class="w-full p-3 rounded-xl bg-slate-950 border border-slate-600 text-emerald-300 font-mono text-xs focus:outline-none focus:border-amber-400"></textarea>
-            <p class="text-xs text-slate-400 mt-1">טיפ: כדי להחליף חומר, בקש ממני שאלות בפורמט JSON על כל נושא והדבק כאן.</p>
+            <p class="text-xs text-slate-400 mt-1">ניתן לעדכן את קובץ questions.json ב-GitHub או להדביק כאן ישירות JSON של כל חידון חדש.</p>
           </div>
 
           <button id="save-room-btn" type="button"
@@ -290,193 +290,21 @@
       badge.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30";
     }
 
-    // =========================================================================
-    // מאגר שאלות ברירת מחדל (המנדט הבריטי)
-    // =========================================================================
-    const DEFAULT_QUESTIONS = [
-      {
-        topic: "הצהרת בלפור (1917)",
-        question: "מה היה אחד האינטרסים המלחמתיים של בריטניה במתן הצהרת בלפור בנובמבר 1917?",
-        options: [
-          "רצון שיהודי ארה\"ב ילחצו על מדינתם להצטרף למדינות ההסכמה",
-          "ניסיון לחתום על הסכם שלום מיידי עם האימפריה העות'מאנית",
-          "דרישה צרפתית לחלק את ארץ ישראל לשתי מדינות",
-          "רצון להקים בסיס ימי בחיפה בשיתוף גרמניה"
-        ],
-        correct: 0,
-        explanation: "הרקע למתן ההצהרה כלל רצון שיהודי ארה\"ב ילחצו על מדינתם להצטרף למדינות ההסכמה במלחמת העולם הראשונה."
-      },
-      {
-        topic: "הצהרת בלפור (1917)",
-        question: "אילו פעילים וגופים ציוניים תרמו במאמציהם להשגת הצהרת בלפור?",
-        options: [
-          "חיים ויצמן, זאב ז'בוטינסקי, יוסף טרומפלדור ומחתרת ניל\"י",
-          "ארגון ההגנה, האצ\"ל ופלוגת הנוטרים",
-          "חברי ועדת פיל ומשפחות אל-נשאשיבי ואל-חוסייני",
-          "מנהיגי העלייה הרביעית והחמישית בלבד"
-        ],
-        correct: 0,
-        explanation: "מתן ההצהרה הושפע גם ממאמציהם של פעילים ציוניים כגון חיים ויצמן, זאב ז'בוטינסקי, יוסף טרומפלדור ומחתרת ניל\"י."
-      },
-      {
-        topic: "הצהרת בלפור (1917)",
-        question: "מדוע עוררה הצהרת בלפור תקווה ממשית והתלהבות גדולה ביישוב היהודי?",
-        options: [
-          "כי בזמן ההצהרה בריטניה כבר עמדה לכבוש את הארץ, מה שהפך את ההבטחה לממשית",
-          "כי האימפריה העות'מאנית אישרה את ההצהרה במקביל",
-          "כי ההצהרה קבעה תאריך מדויק להקמת המדינה בתוך שנה",
-          "כי בריטניה העבירה מיד את השלטון הצבאי לידי ההנהגה הציונית"
-        ],
-        correct: 0,
-        explanation: "העובדה שבריטניה כבר עמדה לכבוש את הארץ הפכה את ההבטחה לממשית והובילה לחגיגות נרחבות."
-      },
-      {
-        topic: "הצהרת בלפור (1917)",
-        question: "איזה תאריך קרא היישוב היהודי לציין כחג לאומי בעקבות הצהרת בלפור?",
-        options: ["ב' בנובמבר", "י\"ד באייר", "כ\"ט בנובמבר", "א' בספטמבר"],
-        correct: 0,
-        explanation: "בעקבות ההצהרה נערכו חגיגות נרחבות ועלתה קריאה לציין את ב' בנובמבר כחג לאומי."
-      },
-      {
-        topic: "המנדט הבריטי (1920–1948)",
-        question: "מה הייתה המהות של 'שיטת המנדט' שנוצרה לאחר מלחמת העולם הראשונה?",
-        options: [
-          "ייפוי כוח זמני למעצמות לשלוט בשטח ולהכין את הלאומים לעצמאות הדרגתית",
-          "סיפוח קבוע של השטחים הכבושים לאימפריה הבריטית והצרפתית",
-          "הענקת עצמאות מיידית ומוחלטת לכל עמי המזרח התיכון",
-          "הקמת שלטון משותף של בריטניה והאימפריה העות'מאנית"
-        ],
-        correct: 0,
-        explanation: "ברוח הלאומיות והמאיסה באימפריאליזם הוחלט על שליחות זמנית (ייפוי כוח) להכנת הלאומים לעצמאות הדרגתית."
-      },
-      {
-        topic: "המנדט הבריטי (1920–1948)",
-        question: "כיצד התייחס כתב המנדט הבריטי על ארץ ישראל לאוכלוסייה הערבית?",
-        options: [
-          "הכיר בזכויותיה האזרחיות והדתיות, אך לא בשאיפותיה הלאומיות",
-          "הכיר בזכותה להקמת מדינה ערבית עצמאית מיד עם כניסת המנדט",
-          "שלל את זכויותיה האזרחיות והדתיות באופן מוחלט",
-          "הבטיח את צירוף ארץ ישראל לממלכת סוריה הגדולה"
-        ],
-        correct: 0,
-        explanation: "כתב המנדט הכיר בזכויות האזרחיות והדתיות של הערבים, אך לא בשאיפותיהם הלאומיות."
-      },
-      {
-        topic: "המנדט הבריטי (1920–1948)",
-        question: "מה השתמע מכתב המנדט הבריטי על ארץ ישראל עבור היישוב היהודי?",
-        options: [
-          "שתקום בשטח ארץ ישראל מדינה יהודית בלבד",
-          "שארץ ישראל תחולק מיד בין שלוש מדינות",
-          "שהצהרת בלפור מבוטלת לטובת שלטון בינלאומי",
-          "שעליית יהודים תיאסר לחלוטין עד 1948"
-        ],
-        correct: 0,
-        explanation: "כתב המנדט כלל התחייבות להגשמת הצהרת בלפור ללא הכרה בלאומיות הערבית – ומכאן השתמע שתקום מדינה יהודית בלבד."
-      },
-      {
-        topic: "הלאומיות הערבית",
-        question: "איזה מרכיב בפסיפס הזהויות של ערביי הארץ בתקופה העות'מאנית היה מרכיב טכני בלבד?",
-        options: [
-          "הזהות העות'מאנית",
-          "הזהות הדתית",
-          "הזהות השבטית-משפחתית",
-          "הזהות הערבית המשותפת למוסלמים ונוצרים"
-        ],
-        correct: 0,
-        explanation: "לפני מלה\"ע ה-1 כללו מרכיבי הזהות זהות דתית, ערבית, שבטית ואזורית, ואילו הזהות העות'מאנית הייתה מרכיב טכני בלבד."
-      },
-      {
-        topic: "הלאומיות הערבית",
-        question: "אילו שתי משפחות משפיעות מייצגות את הזהות השבטית-משפחתית של ערביי הארץ לפני מלה\"ע ה-1?",
-        options: ["אל-נשאשיבי ואל-חוסייני", "פייסל ובלפור", "אל-חוסייני וניל\"י", "פיל ואל-נשאשיבי"],
-        correct: 0,
-        explanation: "הזהות השבטית-משפחתית התבטאה בהשתייכות למשפחות משפיעות כמו אל-נשאשיבי ואל-חוסייני."
-      },
-      {
-        topic: "הלאומיות הערבית",
-        question: "מה הוביל את ערביי הארץ לזנוח את הזיקה ל'סוריה הגדולה' ולגבש זהות לאומית פלסטינית מקומית?",
-        options: [
-          "קריסת המדינה הסורית של פייסל ב-1920, הפרדת 'פלסטין' וההתנגדות לציונות",
-          "קבלת עצמאות מלאה מממלכת פייסל בשנת 1924",
-          "החלטת ועדת פיל לחבר את הגליל העליון לסוריה",
-          "תמיכת האימפריה העות'מאנית בהקמת מדינה פלסטינית"
-        ],
-        correct: 0,
-        explanation: "לאחר נפילת המדינה הסורית של פייסל ב-1920 והפרדת 'פלסטין', ומתוך התנגדות לציונות, גיבשו ערביי הארץ זהות פלסטינית מקומית."
-      },
-      {
-        topic: "הלאומיות הערבית",
-        question: "מה נקבע בשנת 1924 בעקבות מאבק היישוב היהודי בנושא גבולות הארץ?",
-        options: [
-          "שורטט קו גבול צפוני חדש שכלל את מושבות הגליל העליון במנדט הבריטי",
-          "הופרדה ירושלים משטח המנדט הבריטי",
-          "מושבות הגליל העליון הועברו לשליטת המנדט הצרפתי",
-          "בוטלו הגבולות בין ארץ ישראל ל'סוריה הגדולה'"
-        ],
-        correct: 0,
-        explanation: "בשנת 1924, לאחר מאבק ביישוב היהודי, שורטט קו גבול צפוני חדש שכלל את מושבות הגליל העליון במנדט הבריטי."
-      },
-      {
-        topic: "העימות היהודי-ערבי",
-        question: "מה היה אחד הגורמים המרכזיים לפרוץ המרד הערבי הגדול (1936–1939)?",
-        options: [
-          "גידול היישוב בעליות 4–5, עצמאות חלק ממדינות ערב וניסיונות פיוס בריטיים שהתפרשו כחולשה",
-          "הקמת ארגון ההגנה בשנת 1936 ופירוק המנדט הבריטי",
-          "המלצת ועדת פיל להעביר את כל שטח הארץ ליישוב היהודי",
-          "נפילת השלטון הנאצי בגרמניה והפסקת העלייה היהודית"
-        ],
-        correct: 0,
-        explanation: "הרקע למרד כלל את גידול היישוב (עליות 4–5), עצמאות חלק ממדינות ערב, עליית השלטון הנאצי וניסיונות פיוס בריטיים שהתפרשו כחולשה."
-      },
-      {
-        topic: "העימות היהודי-ערבי",
-        question: "מה הייתה המלצת ועדת פיל בשנת 1937?",
-        options: [
-          "חלוקת הארץ: רוב השטח לערבים, חלק קטן ליהודים ומובלעת בריטית צרה בין ירושלים ליפו",
-          "הקמת מדינה יהודית אחת בכל שטח ארץ ישראל ללא מובלעת בריטית",
-          "חלוקה שווה של 50% ליהודים ו-50% לערבים",
-          "העברת השליטה בארץ ישראל לידי צרפת"
-        ],
-        correct: 0,
-        explanation: "ועדת פיל (1937) המליצה לחלק את הארץ: רוב השטח לערבים, חלק קטן ליהודים ומובלעת בריטית צרה בין ירושלים ליפו."
-      },
-      {
-        topic: "העימות היהודי-ערבי",
-        question: "מתי הוקם ארגון 'ההגנה' ומתי התפלגו ממנו חברים והקימו את האצ\"ל?",
-        options: [
-          "'ההגנה' הוקם ב-1920 והאצ\"ל הוקם ב-1931",
-          "'ההגנה' הוקם ב-1917 והאצ\"ל הוקם ב-1937",
-          "'ההגנה' הוקם ב-1924 והאצ\"ל הוקם ב-1939",
-          "שני הארגונים הוקמו יחד בשנת 1936"
-        ],
-        correct: 0,
-        explanation: "ארגון 'ההגנה' הוקם ב-1920 ככוח מגן כלל-ארצי (לימים הבסיס לצה\"ל), וב-1931 התפלגו חברים והקימו את האצ\"ל."
-      },
-      {
-        topic: "העימות היהודי-ערבי",
-        question: "כיצד נימקו מצדדי ה'הבלגה' (ההגנה) את עמדתם מההיבט המוסרי והמדיני?",
-        options: [
-          "שמירה על טוהר הנשק ואי-פגיעה בחפים מפשע, וחשש שטרור יוביל לאובדן תמיכת הבריטים ויהודי העולם",
-          "נקמה והרתעה מצדיקות פגיעה בכלל האוכלוסייה הערבית כדי להפגין עוצמה",
-          "תגובה תביא מיד להרתעה ולסיום הסכסוך מצד הערבים",
-          "הבלגה נועדה לאפשר לבריטים לפרק את פלוגת הנוטרים"
-        ],
-        correct: 0,
-        explanation: "מצדדי ההבלגה הדגישו שמירה על טוהר הנשק ואי-פגיעה בחפים מפשע (מוסרית), וחשש מאובדן תמיכת הבריטים ויהודי העולם (מדינית)."
-      },
-      {
-        topic: "העימות היהודי-ערבי",
-        question: "כיצד השפיעה התערבות מדינות ערב בסכסוך בארץ ישראל על יהודי ארצות האיסלאם?",
-        options: [
-          "הגבירה את העוינות, השנאה וההתנכלות ליהודים (כולל 'הפרהוד')",
-          "הובילה להגנה רשמית ולשיפור מעמדם המשפטי של היהודים",
-          "גרמה למדינות ערב לתמוך בהצהרת בלפור",
-          "לא הייתה לה כל השפעה על יהודי ארצות האיסלאם"
-        ],
-        correct: 0,
-        explanation: "התערבות מדינות ערב בסכסוך הגבירה את העוינות, השנאה וההתנכלות ליהודים בארצות האיסלאם, כולל 'הפרהוד'."
+    // טעינת שאלות ברירת מחדל מהקובץ החיצוני questions.json
+    let DEFAULT_QUESTIONS = [];
+    async function loadExternalQuestions() {
+      try {
+        const res = await fetch("./questions.json?v=" + Date.now());
+        if (!res.ok) throw new Error("קובץ questions.json לא נמצא");
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          DEFAULT_QUESTIONS = data;
+        }
+      } catch (err) {
+        console.warn("Could not load questions.json:", err);
       }
-    ];
+    }
+    await loadExternalQuestions();
 
     // =========================================================================
     // מצב האפליקציה
@@ -486,7 +314,7 @@
       playerName: "",
       roomCode: "",
       timePerQuestion: 25,
-      activeQuestions: [...DEFAULT_QUESTIONS],
+      activeQuestions: [],
       currentIndex: 0,
       score: 0,
       correctCount: 0,
@@ -543,7 +371,7 @@
     const adminLeaderboardList = document.getElementById("admin-leaderboard-list");
 
     // =========================================================================
-    // 5 לחיצות ברצף על הכותרת הראשית -> פתיחת מסך המנהל (רשימת חדרים)
+    // 5 לחיצות ברצף על הכותרת הראשית -> פתיחת מסך המנהל
     // =========================================================================
     let titleClickCount = 0;
     let titleClickTimer = null;
@@ -718,7 +546,7 @@
       adminModeBadge.textContent = "עריכת חדר קיים";
       adminRoomInput.value = code;
       adminTitleInput.value = cfg.title || "";
-      adminCountInput.value = cfg.questionCount || (cfg.questions ? cfg.questions.length : 16);
+      adminCountInput.value = cfg.questionCount || (cfg.questions ? cfg.questions.length : 10);
       adminTimeInput.value = cfg.timePerQuestion || 25;
       adminPasswordInput.value = requiredPass;
       adminQuestionsInput.value = Array.isArray(cfg.questions) && cfg.questions.length > 0
@@ -739,7 +567,7 @@
       adminModeBadge.textContent = "חדר חדש";
       adminRoomInput.value = code;
       adminTitleInput.value = "חידון חדש";
-      adminCountInput.value = DEFAULT_QUESTIONS.length;
+      adminCountInput.value = DEFAULT_QUESTIONS.length || 10;
       adminTimeInput.value = 25;
       adminPasswordInput.value = "";
       adminQuestionsInput.value = JSON.stringify(DEFAULT_QUESTIONS, null, 2);
@@ -768,7 +596,11 @@
       adminRoomInput.value = code;
     });
 
-    document.getElementById("load-default-q-btn").addEventListener("click", () => {
+    document.getElementById("load-default-q-btn").addEventListener("click", async () => {
+      await loadExternalQuestions();
+      if (DEFAULT_QUESTIONS.length === 0) {
+        return alert("לא נמצאו שאלות בקובץ questions.json. ודא שהקובץ הועלה ל-GitHub באותה תיקייה.");
+      }
       adminQuestionsInput.value = JSON.stringify(DEFAULT_QUESTIONS, null, 2);
       adminCountInput.value = DEFAULT_QUESTIONS.length;
     });
@@ -1019,6 +851,10 @@
         } catch (err) {
           console.error("Config load error:", err);
         }
+      }
+
+      if (pool.length === 0) {
+        return alert("לא נמצאו שאלות עבור חדר זה. פנה למנהל החידון.");
       }
 
       state.activeQuestions = shuffleArray(pool).slice(0, count);

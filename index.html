@@ -372,6 +372,7 @@
         correctCount: state.correctCount,
         wrongCount: state.wrongCount,
         answersHistory: state.answersHistory,
+        activeQuestions: finished ? null : state.activeQuestions,
         finished,
         lastFinishedAt: finished ? (state.lastFinishedAt || now) : null,
         updatedAt: now
@@ -611,8 +612,10 @@
         return alert("לא נמצאו שאלות עבור חדר זה. פנה למנהל החידון.");
       }
 
-      // בדיקת הגבלת מכשיר וזמן המתנה לניסיון חוזר מול Firebase
+      // בדיקת הגבלת מכשיר, זמן המתנה לניסיון חוזר והמשך משחק מאותה נקודה מול Firebase
       let reusePlayerId = null;
+      let existingPlayerData = null;
+
       if (db) {
         try {
           const playersSnap = await get(ref(db, `rooms/${state.roomCode}/players`));
@@ -641,38 +644,36 @@
 מנהל החדר הגביל למשתמש אחד בלבד לכל מכשיר.`);
               }
               reusePlayerId = existingId;
+              existingPlayerData = existingPlayer;
             }
           }
 
-          // 2. בדיקת זמן המתנה לניסיון חוזר
-          const cooldownMs = state.retryCooldownMinutes * 60 * 1000;
-          if (cooldownMs > 0) {
-            let relevantEntry = null;
-            if (reusePlayerId && playersObj[reusePlayerId]) {
-              relevantEntry = [reusePlayerId, playersObj[reusePlayerId]];
-            } else {
-              relevantEntry = playersEntries.find(([, p]) => p && String(p.name || "").trim().toLowerCase() === normName);
-            }
-
-            if (relevantEntry) {
-              const [existingId, existingPlayer] = relevantEntry;
-              const finishedTs = existingPlayer.lastFinishedAt || (existingPlayer.finished ? existingPlayer.updatedAt : null);
-              if (finishedTs) {
-                const elapsed = Date.now() - Number(finishedTs);
-                if (elapsed < cooldownMs) {
-                  const remaining = cooldownMs - elapsed;
-                  return alert(`כבר סיימת את החידון לאחרונה.
-ניתן לבצע אותו מחדש בעוד ${formatRemainingTime(remaining)}.`);
-                }
-              }
-              reusePlayerId = existingId;
-            }
-          } else if (!reusePlayerId) {
-            // גם בלי הגבלת זמן, אם אותו מכשיר מתחבר שוב באותו שם – נמחזר מזהה למניעת כפילות
+          // איתור משתתף קיים לפי אותו מכשיר + שם, או לפי שם בחדר
+          if (!reusePlayerId) {
             const sameDeviceSameName = playersEntries.find(
               ([, p]) => p && p.deviceId === state.deviceId && String(p.name || "").trim().toLowerCase() === normName
             );
-            if (sameDeviceSameName) reusePlayerId = sameDeviceSameName[0];
+            const sameNameAnyDevice = sameDeviceSameName || playersEntries.find(
+              ([, p]) => p && String(p.name || "").trim().toLowerCase() === normName
+            );
+            if (sameNameAnyDevice) {
+              reusePlayerId = sameNameAnyDevice[0];
+              existingPlayerData = sameNameAnyDevice[1];
+            }
+          }
+
+          // 2. בדיקת זמן המתנה לניסיון חוזר (רק אם המשתתף כבר סיים)
+          const cooldownMs = state.retryCooldownMinutes * 60 * 1000;
+          if (cooldownMs > 0 && existingPlayerData && existingPlayerData.finished) {
+            const finishedTs = existingPlayerData.lastFinishedAt || existingPlayerData.updatedAt || null;
+            if (finishedTs) {
+              const elapsed = Date.now() - Number(finishedTs);
+              if (elapsed < cooldownMs) {
+                const remaining = cooldownMs - elapsed;
+                return alert(`כבר סיימת את החידון לאחרונה.
+ניתן לבצע אותו מחדש בעוד ${formatRemainingTime(remaining)}.`);
+              }
+            }
           }
         } catch (err) {
           console.error("Player validation error:", err);
@@ -680,15 +681,36 @@
       }
 
       state.playerId = reusePlayerId || ("p_" + Math.random().toString(36).substring(2, 10));
-      state.activeQuestions = shuffleArray(pool).slice(0, count);
-      state.currentIndex = 0;
-      state.score = 0;
-      state.correctCount = 0;
-      state.wrongCount = 0;
-      state.answersHistory = [];
-      state.finished = false;
-      state.lastFinishedAt = null;
       clearInterval(state.retryTimerInterval);
+
+      // 3. שחזור משחק פעיל מאותה נקודה אם המשתתף יצא באמצע
+      const canResume = Boolean(
+        existingPlayerData &&
+        !existingPlayerData.finished &&
+        Array.isArray(existingPlayerData.activeQuestions) &&
+        existingPlayerData.activeQuestions.length > 0
+      );
+
+      if (canResume) {
+        const savedHistory = Array.isArray(existingPlayerData.answersHistory) ? existingPlayerData.answersHistory : [];
+        state.activeQuestions = existingPlayerData.activeQuestions;
+        state.answersHistory = savedHistory;
+        state.currentIndex = savedHistory.length;
+        state.score = Number(existingPlayerData.score || 0);
+        state.correctCount = Number(existingPlayerData.correctCount || 0);
+        state.wrongCount = Number(existingPlayerData.wrongCount || 0);
+        state.finished = false;
+        state.lastFinishedAt = null;
+      } else {
+        state.activeQuestions = shuffleArray(pool).slice(0, count);
+        state.currentIndex = 0;
+        state.score = 0;
+        state.correctCount = 0;
+        state.wrongCount = 0;
+        state.answersHistory = [];
+        state.finished = false;
+        state.lastFinishedAt = null;
+      }
 
       saveDeviceRoomRecord(state.roomCode, {
         playerId: state.playerId,
@@ -701,7 +723,11 @@
       screenGame.classList.remove("hidden");
 
       listenToPlayerRoom();
-      loadQuestion();
+      if (state.currentIndex >= state.activeQuestions.length) {
+        finishGame();
+      } else {
+        loadQuestion();
+      }
     });
 
     playAgainBtn.addEventListener("click", () => {
@@ -729,12 +755,8 @@
     document.getElementById("leave-btn").addEventListener("click", () => {
       clearInterval(state.timerInterval);
       clearInterval(state.retryTimerInterval);
-      if (db) {
-        // במצב "משתמש אחד לכל מכשיר" או לאחר סיום החידון – לא מוחקים את הרשומה כדי לשמור על נעילת המכשיר והמעקב
-        if (!state.finished && state.deviceLimit !== "single") {
-          remove(ref(db, `rooms/${state.roomCode}/players/${state.playerId}`));
-        }
-        if (state.unsubscribePlayer) state.unsubscribePlayer();
+      if (db && state.unsubscribePlayer) {
+        state.unsubscribePlayer();
       }
       location.reload();
     });

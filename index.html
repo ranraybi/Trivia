@@ -202,15 +202,57 @@
             </div>
           </div>
 
+          <!-- ==================== מחולל שאלות AI ==================== -->
+          <div class="p-4 rounded-2xl bg-indigo-950/40 border border-indigo-500/40 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-base font-extrabold text-indigo-300">✨ יצירת שאלות אוטומטית מחומר לימוד (AI)</h4>
+              <span id="ai-key-status" class="text-[11px] text-slate-400"></span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">
+                מפתח Gemini API (נשמר מקומית בדפדפן שלך בלבד)
+              </label>
+              <input id="ai-api-key" type="password" dir="ltr" placeholder="AIzaSy..."
+                class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-xs text-white font-mono focus:outline-none focus:border-indigo-400" />
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">העלאת קובץ (PDF, תמונה, או טקסט)</label>
+                <input id="ai-file-input" type="file" accept=".pdf,image/*,.txt,.md,.csv"
+                  class="w-full text-xs text-slate-300 file:ml-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 cursor-pointer bg-slate-900 rounded-xl border border-slate-600 p-1" />
+                <p class="text-[11px] text-slate-400 mt-1">למצגות PowerPoint או Word – שמור כ-PDF והעלה כאן.</p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">כמה שאלות לייצר?</label>
+                <input id="ai-q-count" type="number" min="3" max="40" value="12"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-sm text-white focus:outline-none focus:border-indigo-400" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">או הדבק כאן חומר כתוב / סיכום / הנחיות נוספות</label>
+              <textarea id="ai-text-input" rows="3" placeholder="הדבק כאן סיכום, שאלות לדוגמה או הנחיה כמו 'תתמקד בתאריכים ומושגים מרכזיים'..."
+                class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-600 text-xs text-white focus:outline-none focus:border-indigo-400"></textarea>
+            </div>
+
+            <button id="ai-generate-btn" type="button"
+              class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold text-sm transition cursor-pointer">
+              ✨ צור שאלות מהחומר עם AI
+            </button>
+            <p id="ai-status-msg" class="text-xs text-center hidden"></p>
+          </div>
+
           <!-- עורך שאלות בפורמט JSON -->
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-              <label class="text-sm font-medium text-slate-300">מאגר השאלות (פורמט JSON)</label>
-              <button id="load-default-q-btn" type="button" class="text-xs text-amber-400 hover:underline cursor-pointer">טען שאלות מקובץ questions.json</button>
+              <label class="text-sm font-medium text-slate-300">מאגר השאלות שנוצר (ניתן לערוך ידנית)</label>
+              <button id="load-default-q-btn" type="button" class="text-xs text-amber-400 hover:underline cursor-pointer">טען מקובץ questions.json</button>
             </div>
-            <textarea id="admin-questions" rows="8" dir="ltr"
+            <textarea id="admin-questions" rows="7" dir="ltr"
               class="w-full p-3 rounded-xl bg-slate-950 border border-slate-600 text-emerald-300 font-mono text-xs focus:outline-none focus:border-amber-400"></textarea>
-            <p class="text-xs text-slate-400 mt-1">ניתן לעדכן את קובץ questions.json ב-GitHub או להדביק כאן ישירות JSON של כל חידון חדש.</p>
           </div>
 
           <button id="save-room-btn" type="button"
@@ -290,18 +332,16 @@
       badge.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30";
     }
 
-    // טעינת שאלות ברירת מחדל מהקובץ החיצוני questions.json
+    // טעינת שאלות מקובץ חיצוני (אופציונלי)
     let DEFAULT_QUESTIONS = [];
     async function loadExternalQuestions() {
       try {
         const res = await fetch("./questions.json?v=" + Date.now());
-        if (!res.ok) throw new Error("קובץ questions.json לא נמצא");
+        if (!res.ok) return;
         const data = await res.json();
-        if (Array.isArray(data)) {
-          DEFAULT_QUESTIONS = data;
-        }
+        if (Array.isArray(data)) DEFAULT_QUESTIONS = data;
       } catch (err) {
-        console.warn("Could not load questions.json:", err);
+        // קובץ חיצוני הוא אופציונלי כעת
       }
     }
     await loadExternalQuestions();
@@ -369,6 +409,146 @@
     const adminDisplayRoom = document.getElementById("admin-display-room");
     const adminPlayersCount = document.getElementById("admin-players-count");
     const adminLeaderboardList = document.getElementById("admin-leaderboard-list");
+
+    // אלמנטי AI
+    const aiApiKeyInput = document.getElementById("ai-api-key");
+    const aiKeyStatus = document.getElementById("ai-key-status");
+    const aiFileInput = document.getElementById("ai-file-input");
+    const aiTextInput = document.getElementById("ai-text-input");
+    const aiQCountInput = document.getElementById("ai-q-count");
+    const aiGenerateBtn = document.getElementById("ai-generate-btn");
+    const aiStatusMsg = document.getElementById("ai-status-msg");
+
+    // טעינת מפתח AI שמור מהדפדפן
+    const savedApiKey = localStorage.getItem("trivia_gemini_api_key") || "";
+    if (savedApiKey) {
+      aiApiKeyInput.value = savedApiKey;
+      aiKeyStatus.textContent = "מפתח שמור בדפדפן ✅";
+    }
+    aiApiKeyInput.addEventListener("input", () => {
+      const val = aiApiKeyInput.value.trim();
+      localStorage.setItem("trivia_gemini_api_key", val);
+      aiKeyStatus.textContent = val ? "מפתח שמור בדפדפן ✅" : "";
+    });
+
+    // =========================================================================
+    // מחולל שאלות AI (Gemini API)
+    // =========================================================================
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function fileToText(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsText(file);
+      });
+    }
+
+    aiGenerateBtn.addEventListener("click", async () => {
+      const apiKey = aiApiKeyInput.value.trim();
+      const file = aiFileInput.files[0];
+      const pastedText = aiTextInput.value.trim();
+      const numQuestions = Math.max(3, Math.min(40, parseInt(aiQCountInput.value, 10) || 12));
+
+      if (!apiKey) {
+        return alert("יש להדביק מפתח Gemini API תחילה.");
+      }
+      if (!file && !pastedText) {
+        return alert("יש להעלות קובץ (PDF / תמונה / טקסט) או להדביק חומר כתוב.");
+      }
+
+      aiGenerateBtn.disabled = true;
+      aiGenerateBtn.textContent = "⏳ קורא את החומר ומייצר שאלות...";
+      aiStatusMsg.className = "text-xs text-center text-indigo-300";
+      aiStatusMsg.textContent = "התהליך לוקח בדרך כלל 5–15 שניות...";
+      aiStatusMsg.classList.remove("hidden");
+
+      try {
+        const parts = [];
+        const promptText = `אתה מורה מומחה. צור בדיוק ${numQuestions} שאלות טריוויה אמריקאיות בעברית המבוססות אך ורק על החומר המצורף.
+החזר אך ורק מערך JSON תקין (ללא טקסט נוסף) במבנה המדויק הבא:
+[
+  {
+    "topic": "שם תת-הנושא בקצרה",
+    "question": "נוסח השאלה בעברית",
+    "options": ["תשובה א", "תשובה ב", "תשובה ג", "תשובה ד"],
+    "correct": 0,
+    "explanation": "הסבר קצר וברור מדוע התשובה נכונה"
+  }
+]
+דאג ש-"correct" יהיה האינדקס (0 עד 3) של התשובה הנכונה במערך "options", ושיהיו תמיד 4 אפשרויות ברורות.`;
+
+        parts.push({ text: promptText });
+
+        if (pastedText) {
+          parts.push({ text: "חומר / הנחיות שהודבקו:\n" + pastedText });
+        }
+
+        if (file) {
+          if (file.type === "text/plain" || file.name.endsWith(".txt") || file.name.endsWith(".md") || file.name.endsWith(".csv")) {
+            const textContent = await fileToText(file);
+            parts.push({ text: "תוכן הקובץ:\n" + textContent });
+          } else {
+            const base64Data = await fileToBase64(file);
+            const mimeType = file.type || (file.name.endsWith(".pdf") ? "application/pdf" : "image/jpeg");
+            parts.push({
+              inline_data: {
+                mime_type: mimeType,
+                data: base64Data
+              }
+            });
+          }
+        }
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: {
+              responseMimeType: "application/json"
+            }
+          })
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error?.message || "שגיאה בקריאה ל-Gemini API");
+        }
+
+        const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error("לא התקבלה תשובה מהמודל");
+
+        const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+        const parsed = JSON.parse(cleaned);
+
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          throw new Error("התשובה לא הכילה מערך שאלות תקין");
+        }
+
+        adminQuestionsInput.value = JSON.stringify(parsed, null, 2);
+        adminCountInput.value = parsed.length;
+
+        aiStatusMsg.className = "text-xs text-center text-emerald-400 font-bold";
+        aiStatusMsg.textContent = `✅ נוצרו ${parsed.length} שאלות בהצלחה! לחץ למטה על "שמור הגדרות" כדי להפעיל את החדר.`;
+      } catch (err) {
+        console.error("AI generation error:", err);
+        aiStatusMsg.className = "text-xs text-center text-rose-400 font-bold";
+        aiStatusMsg.textContent = "שגיאה ביצירת השאלות: " + err.message;
+      } finally {
+        aiGenerateBtn.disabled = false;
+        aiGenerateBtn.textContent = "✨ צור שאלות מהחומר עם AI";
+      }
+    });
 
     // =========================================================================
     // 5 לחיצות ברצף על הכותרת הראשית -> פתיחת מסך המנהל
@@ -551,8 +731,9 @@
       adminPasswordInput.value = requiredPass;
       adminQuestionsInput.value = Array.isArray(cfg.questions) && cfg.questions.length > 0
         ? JSON.stringify(cfg.questions, null, 2)
-        : JSON.stringify(DEFAULT_QUESTIONS, null, 2);
+        : (DEFAULT_QUESTIONS.length ? JSON.stringify(DEFAULT_QUESTIONS, null, 2) : "");
 
+      aiStatusMsg.classList.add("hidden");
       const baseUrl = window.location.origin + window.location.pathname;
       shareLinkInput.value = `${baseUrl}?room=${code}`;
       shareBox.classList.remove("hidden");
@@ -567,10 +748,13 @@
       adminModeBadge.textContent = "חדר חדש";
       adminRoomInput.value = code;
       adminTitleInput.value = "חידון חדש";
-      adminCountInput.value = DEFAULT_QUESTIONS.length || 10;
+      adminCountInput.value = DEFAULT_QUESTIONS.length || 12;
       adminTimeInput.value = 25;
       adminPasswordInput.value = "";
-      adminQuestionsInput.value = JSON.stringify(DEFAULT_QUESTIONS, null, 2);
+      adminQuestionsInput.value = DEFAULT_QUESTIONS.length ? JSON.stringify(DEFAULT_QUESTIONS, null, 2) : "";
+      aiFileInput.value = "";
+      aiTextInput.value = "";
+      aiStatusMsg.classList.add("hidden");
       shareBox.classList.add("hidden");
 
       adminHub.classList.add("hidden");
@@ -599,7 +783,7 @@
     document.getElementById("load-default-q-btn").addEventListener("click", async () => {
       await loadExternalQuestions();
       if (DEFAULT_QUESTIONS.length === 0) {
-        return alert("לא נמצאו שאלות בקובץ questions.json. ודא שהקובץ הועלה ל-GitHub באותה תיקייה.");
+        return alert("לא נמצא קובץ questions.json. תוכל להשתמש במחולל ה-AI למעלה כדי לייצר שאלות מכל קובץ או טקסט.");
       }
       adminQuestionsInput.value = JSON.stringify(DEFAULT_QUESTIONS, null, 2);
       adminCountInput.value = DEFAULT_QUESTIONS.length;
@@ -633,7 +817,7 @@
           throw new Error("רשימת השאלות ריקה");
         }
       } catch (e) {
-        return alert("שגיאה בפורמט השאלות (JSON לא תקין): " + e.message);
+        return alert("אין שאלות תקינות לשמירה. השתמש במחולל ה-AI למעלה או הדבק JSON תקין.");
       }
 
       try {
@@ -667,9 +851,7 @@
     document.getElementById("admin-reset-room-btn").addEventListener("click", () => {
       const roomCode = adminDisplayRoom.textContent;
       if (!confirm(`למחוק את כל המשתתפים והניקוד בחדר ${roomCode}?`)) return;
-      if (db) {
-        remove(ref(db, `rooms/${roomCode}/players`));
-      }
+      if (db) remove(ref(db, `rooms/${roomCode}/players`));
     });
 
     document.getElementById("admin-delete-room-btn").addEventListener("click", async () => {

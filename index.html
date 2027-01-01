@@ -93,10 +93,20 @@
           <p id="final-summary" class="text-lg text-slate-200 mb-6"></p>
           <p class="text-sm text-slate-400 mb-6">ניתן להמשיך לעקוב בלוח המתחרים בזמן אמת עד שכולם מסיימים.</p>
           <p id="retry-cooldown-msg" class="hidden text-sm font-bold text-amber-300 mb-4"></p>
-          <button id="play-again-btn"
-            class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold transition cursor-pointer">
-            שחק שוב
-          </button>
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button id="share-result-whatsapp-btn" type="button"
+              class="px-5 py-3 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold transition cursor-pointer">
+              💬 שתף תוצאה בוואטסאפ
+            </button>
+            <button id="share-result-native-btn" type="button"
+              class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition cursor-pointer">
+              📤 שתף תוצאה
+            </button>
+            <button id="play-again-btn"
+              class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold transition cursor-pointer">
+              שחק שוב
+            </button>
+          </div>
         </div>
       </div>
 
@@ -217,8 +227,15 @@
       playerName: "",
       roomCode: "",
       timePerQuestion: 25,
+      quizTitle: "טריוויה תחרותית",
       retryCooldownMinutes: 0,
       deviceLimit: "multiple",
+      questionSelectionMode: "random",
+      resumeMidGame: "resume",
+      playAgainMode: "new",
+      allQuestionsPool: [],
+      selectedQuestions: null,
+      questionCount: 10,
       activeQuestions: [],
       currentIndex: 0,
       score: 0,
@@ -245,6 +262,8 @@
     const roomCodeWrapper = document.getElementById("room-code-wrapper");
     const retryCooldownMsg = document.getElementById("retry-cooldown-msg");
     const playAgainBtn = document.getElementById("play-again-btn");
+    const shareResultWhatsappBtn = document.getElementById("share-result-whatsapp-btn");
+    const shareResultNativeBtn = document.getElementById("share-result-native-btn");
 
     const questionCard = document.getElementById("question-card");
     const questionTopic = document.getElementById("question-topic");
@@ -579,21 +598,35 @@
 
       let pool = [...DEFAULT_QUESTIONS];
       let count = DEFAULT_QUESTIONS.length;
+      state.quizTitle = "טריוויה תחרותית";
       state.timePerQuestion = 25;
       state.retryCooldownMinutes = 0;
       state.deviceLimit = "multiple";
+      state.questionSelectionMode = "random";
+      state.resumeMidGame = "resume";
+      state.playAgainMode = "new";
+      state.selectedQuestions = null;
 
       if (db) {
         try {
           const snap = await get(ref(db, `rooms/${state.roomCode}/config`));
           if (snap.exists()) {
             const cfg = snap.val();
-            if (cfg.title) headerTitle.textContent = cfg.title;
+            if (cfg.title) {
+              state.quizTitle = cfg.title;
+              headerTitle.textContent = cfg.title;
+            }
             if (cfg.timePerQuestion) state.timePerQuestion = cfg.timePerQuestion;
             if (typeof cfg.retryCooldownMinutes === "number" && cfg.retryCooldownMinutes > 0) {
               state.retryCooldownMinutes = cfg.retryCooldownMinutes;
             }
             state.deviceLimit = cfg.deviceLimit === "single" ? "single" : "multiple";
+            state.questionSelectionMode = cfg.questionSelectionMode === "same" ? "same" : "random";
+            state.resumeMidGame = cfg.resumeMidGame === "new" ? "new" : "resume";
+            state.playAgainMode = cfg.playAgainMode === "same" ? "same" : "new";
+            if (Array.isArray(cfg.selectedQuestions) && cfg.selectedQuestions.length > 0) {
+              state.selectedQuestions = cfg.selectedQuestions;
+            }
             if (Array.isArray(cfg.questions) && cfg.questions.length > 0) {
               pool = cfg.questions;
             }
@@ -607,6 +640,8 @@
           console.error("Config load error:", err);
         }
       }
+      state.allQuestionsPool = pool;
+      state.questionCount = count;
 
       if (pool.length === 0) {
         return alert("לא נמצאו שאלות עבור חדר זה. פנה למנהל החידון.");
@@ -683,15 +718,26 @@
       state.playerId = reusePlayerId || ("p_" + Math.random().toString(36).substring(2, 10));
       clearInterval(state.retryTimerInterval);
 
-      // 3. שחזור משחק פעיל מאותה נקודה אם המשתתף יצא באמצע
-      const canResume = Boolean(
+      // פונקציית עזר לבחירת סט שאלות לפי הגדרות המנהל
+      const pickQuestionsForNewRun = (forceFreshFromPool = false) => {
+        if (!forceFreshFromPool && state.questionSelectionMode === "same") {
+          if (Array.isArray(state.selectedQuestions) && state.selectedQuestions.length > 0) {
+            return [...state.selectedQuestions];
+          }
+          return pool.slice(0, count);
+        }
+        return shuffleArray(pool).slice(0, count);
+      };
+
+      // 3. שחזור משחק פעיל מאותה נקודה (רק אם המנהל הגדיר המשך מאותה נקודה)
+      const hasUnfinishedGame = Boolean(
         existingPlayerData &&
         !existingPlayerData.finished &&
         Array.isArray(existingPlayerData.activeQuestions) &&
         existingPlayerData.activeQuestions.length > 0
       );
 
-      if (canResume) {
+      if (hasUnfinishedGame && state.resumeMidGame === "resume") {
         const savedHistory = Array.isArray(existingPlayerData.answersHistory) ? existingPlayerData.answersHistory : [];
         state.activeQuestions = existingPlayerData.activeQuestions;
         state.answersHistory = savedHistory;
@@ -702,7 +748,9 @@
         state.finished = false;
         state.lastFinishedAt = null;
       } else {
-        state.activeQuestions = shuffleArray(pool).slice(0, count);
+        // אם יצא באמצע והמנהל הגדיר "שאלות חדשות מהתחלה" -> הגרלה חדשה מהמאגר
+        const forceFresh = hasUnfinishedGame && state.resumeMidGame === "new";
+        state.activeQuestions = pickQuestionsForNewRun(forceFresh);
         state.currentIndex = 0;
         state.score = 0;
         state.correctCount = 0;
@@ -730,6 +778,41 @@
       }
     });
 
+    function getShareResultText() {
+      const url = new URL("./index.html", window.location.href);
+      url.searchParams.set("room", state.roomCode);
+      const total = state.activeQuestions.length || 1;
+      return `סיימתי את החידון "${state.quizTitle}"! 🏆
+שם: ${state.playerName}
+ניקוד: ${state.score} נקודות
+תשובות נכונות: ${state.correctCount} מתוך ${total}
+בואו לנסות גם:
+${url.toString()}`;
+    }
+
+    shareResultWhatsappBtn.addEventListener("click", () => {
+      const text = getShareResultText();
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+    });
+
+    shareResultNativeBtn.addEventListener("click", async () => {
+      const text = getShareResultText();
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: `התוצאה שלי ב-${state.quizTitle}`,
+            text
+          });
+        } catch (err) {
+          // המשתמש ביטל
+        }
+      } else {
+        navigator.clipboard.writeText(text);
+        shareResultNativeBtn.textContent = "התוצאה הועתקה! ✅";
+        setTimeout(() => (shareResultNativeBtn.textContent = "📤 שתף תוצאה"), 2000);
+      }
+    });
+
     playAgainBtn.addEventListener("click", () => {
       const cooldownMs = (state.retryCooldownMinutes || 0) * 60 * 1000;
       if (cooldownMs > 0 && state.lastFinishedAt) {
@@ -739,7 +822,13 @@
         }
       }
       clearInterval(state.retryTimerInterval);
-      state.activeQuestions = shuffleArray(state.activeQuestions);
+
+      if (state.playAgainMode === "new" && state.allQuestionsPool.length > 0) {
+        state.activeQuestions = shuffleArray(state.allQuestionsPool).slice(0, state.questionCount);
+      } else {
+        state.activeQuestions = shuffleArray(state.activeQuestions);
+      }
+
       state.currentIndex = 0;
       state.score = 0;
       state.correctCount = 0;

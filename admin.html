@@ -126,6 +126,56 @@
             </select>
           </div>
 
+          <!-- הגדרות בחירת שאלות וערבוב ידני -->
+          <div class="md:col-span-2 p-4 rounded-2xl bg-slate-900/70 border border-slate-700 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-sm font-extrabold text-amber-400">🎯 הגדרות בחירת שאלות</h4>
+              <button id="pick-questions-btn" type="button"
+                class="px-3.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-300 font-bold text-xs transition cursor-pointer">
+                🎲 בחירת / ערבוב סט שאלות חדש
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label for="admin-question-mode" class="block text-xs font-medium text-slate-300 mb-1">
+                  חלוקת שאלות למשתתפים
+                </label>
+                <select id="admin-question-mode"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-600 text-xs text-white focus:outline-none focus:border-amber-400 cursor-pointer">
+                  <option value="same">אותן שאלות לכל המשתתפים (סט קבוע)</option>
+                  <option value="random">שאלות אקראיות שונות לכל משתתף</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="admin-midgame-mode" class="block text-xs font-medium text-slate-300 mb-1">
+                  יציאה וחזרה באמצע משחק
+                </label>
+                <select id="admin-midgame-mode"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-600 text-xs text-white focus:outline-none focus:border-amber-400 cursor-pointer">
+                  <option value="resume">חוזר לאותה נקודה ולאותן שאלות</option>
+                  <option value="new">מקבל שאלות חדשות מהתחלה</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="admin-playagain-mode" class="block text-xs font-medium text-slate-300 mb-1">
+                  בלחיצה על "שחק שוב" בסיום
+                </label>
+                <select id="admin-playagain-mode"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-600 text-xs text-white focus:outline-none focus:border-amber-400 cursor-pointer">
+                  <option value="new">מקבל שאלות חדשות מהמאגר</option>
+                  <option value="same">משחק שוב על אותן שאלות</option>
+                </select>
+              </div>
+            </div>
+
+            <p id="picked-questions-status" class="text-[11px] text-slate-400">
+              במצב "סט קבוע", כל המשתתפים יקבלו את אותן השאלות שנבחרו עד שתלחץ שוב על "בחירת / ערבוב סט שאלות חדש".
+            </p>
+          </div>
+
           <div class="md:col-span-2">
             <label class="block text-sm font-medium text-slate-300 mb-1">
               סיסמת מנהל לחדר זה <span class="text-xs text-slate-400">(אופציונלי – ללא חובה, השאר ריק אם לא נדרשת סיסמה)</span>
@@ -271,6 +321,11 @@
             </p>
           </div>
           <div id="live-only-actions" class="hidden flex flex-wrap items-center gap-2">
+            <button id="live-pick-questions-btn" type="button"
+              class="px-3 py-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-500/40 text-indigo-300 font-bold text-xs transition cursor-pointer"
+              title="בחר וערבב סט שאלות חדש לחדר זה">
+              🎲 בחר סט שאלות חדש
+            </button>
             <button id="live-copy-link-btn" type="button"
               class="px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 font-bold text-xs transition cursor-pointer">
               📋 העתק קישור
@@ -413,7 +468,8 @@
       currentRoomPlayers: {},
       selectedPlayerId: null,
       isPreviewOpen: false,
-      availableQuestionsCount: 0
+      availableQuestionsCount: 0,
+      selectedQuestions: null
     };
 
     // אלמנטים
@@ -484,7 +540,86 @@
     const adminTimeInput = document.getElementById("admin-time");
     const adminRetryCooldownInput = document.getElementById("admin-retry-cooldown");
     const adminDeviceLimitInput = document.getElementById("admin-device-limit");
+    const adminQuestionModeInput = document.getElementById("admin-question-mode");
+    const adminMidgameModeInput = document.getElementById("admin-midgame-mode");
+    const adminPlayagainModeInput = document.getElementById("admin-playagain-mode");
+    const pickQuestionsBtn = document.getElementById("pick-questions-btn");
+    const pickedQuestionsStatus = document.getElementById("picked-questions-status");
+    const livePickQuestionsBtn = document.getElementById("live-pick-questions-btn");
     const adminPasswordInput = document.getElementById("admin-password");
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function updatePickedQuestionsStatus(msg = null) {
+      if (msg) {
+        pickedQuestionsStatus.textContent = msg;
+        pickedQuestionsStatus.className = "text-[11px] text-emerald-400 font-bold";
+        return;
+      }
+      if (adminQuestionModeInput.value === "random") {
+        pickedQuestionsStatus.textContent = "מצב אקראי פעיל: כל משתתף יקבל הגרלה נפרדת מתוך מאגר השאלות.";
+        pickedQuestionsStatus.className = "text-[11px] text-slate-400";
+      } else if (Array.isArray(state.selectedQuestions) && state.selectedQuestions.length > 0) {
+        pickedQuestionsStatus.textContent = `✅ נבחר סט קבוע של ${state.selectedQuestions.length} שאלות. כל כניסה תקבל אותן עד שתלחץ שוב על "בחירת / ערבוב סט שאלות חדש".`;
+        pickedQuestionsStatus.className = "text-[11px] text-emerald-400 font-bold";
+      } else {
+        pickedQuestionsStatus.textContent = "טרם נבחר סט קבוע – לחץ על 'בחירת / ערבוב סט שאלות חדש' או שמור את החדר לבחירה אוטומטית.";
+        pickedQuestionsStatus.className = "text-[11px] text-amber-300";
+      }
+    }
+
+    adminQuestionModeInput.addEventListener("change", () => updatePickedQuestionsStatus());
+
+    async function pickNewQuestionSet(saveImmediatelyToFirebase = false) {
+      let parsedQuestions;
+      try {
+        parsedQuestions = JSON.parse(adminQuestionsInput.value);
+        if (!Array.isArray(parsedQuestions) || parsedQuestions.length === 0) {
+          throw new Error("אין שאלות במאגר");
+        }
+      } catch (e) {
+        return alert("אין מאגר שאלות תקין לבחירה. העלה קובץ JSON או צור שאלות תחילה.");
+      }
+
+      const desiredCount = Math.max(1, parseInt(adminCountInput.value, 10) || parsedQuestions.length);
+      const finalCount = Math.min(desiredCount, parsedQuestions.length);
+      const picked = shuffleArray(parsedQuestions).slice(0, finalCount);
+      state.selectedQuestions = picked;
+      adminQuestionModeInput.value = "same";
+
+      const roomCode = adminRoomInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      if (saveImmediatelyToFirebase && db && roomCode && state.allRoomsData[roomCode]?.config) {
+        try {
+          await set(ref(db, `rooms/${roomCode}/config/selectedQuestions`), picked);
+          await set(ref(db, `rooms/${roomCode}/config/questionSelectionMode`), "same");
+          await set(ref(db, `rooms/${roomCode}/config/selectedAt`), Date.now());
+          updatePickedQuestionsStatus(`✅ נבחר ונשמר סט חדש של ${picked.length} שאלות בחדר ${roomCode}!`);
+          return true;
+        } catch (err) {
+          alert("שגיאה בשמירת הסט החדש: " + err.message);
+          return false;
+        }
+      } else {
+        updatePickedQuestionsStatus(`🎲 נבחר סט חדש של ${picked.length} שאלות! לחץ על "שמור הגדרות" כדי להחיל בחדר.`);
+        return true;
+      }
+    }
+
+    pickQuestionsBtn.addEventListener("click", () => pickNewQuestionSet(false));
+    livePickQuestionsBtn.addEventListener("click", async () => {
+      const ok = await pickNewQuestionSet(true);
+      if (ok) {
+        livePickQuestionsBtn.textContent = "נבחר סט חדש! ✅";
+        setTimeout(() => (livePickQuestionsBtn.textContent = "🎲 בחר סט שאלות חדש"), 2500);
+      }
+    });
     const adminQuestionsInput = document.getElementById("admin-questions");
     const shareBox = document.getElementById("share-box");
     const shareLinkInput = document.getElementById("share-link-input");
@@ -1244,6 +1379,11 @@
       adminTimeInput.value = cfg.timePerQuestion || 25;
       adminRetryCooldownInput.value = typeof cfg.retryCooldownMinutes === "number" ? cfg.retryCooldownMinutes : "";
       adminDeviceLimitInput.value = cfg.deviceLimit === "single" ? "single" : "multiple";
+      adminQuestionModeInput.value = cfg.questionSelectionMode === "random" ? "random" : "same";
+      adminMidgameModeInput.value = cfg.resumeMidGame === "new" ? "new" : "resume";
+      adminPlayagainModeInput.value = cfg.playAgainMode === "same" ? "same" : "new";
+      state.selectedQuestions = Array.isArray(cfg.selectedQuestions) && cfg.selectedQuestions.length > 0 ? cfg.selectedQuestions : null;
+      updatePickedQuestionsStatus();
       adminPasswordInput.value = requiredPass;
       adminQuestionsInput.value = Array.isArray(cfg.questions) && cfg.questions.length > 0
         ? JSON.stringify(cfg.questions, null, 2)
@@ -1276,6 +1416,11 @@
       adminTimeInput.value = "";
       adminRetryCooldownInput.value = "";
       adminDeviceLimitInput.value = "multiple";
+      adminQuestionModeInput.value = "same";
+      adminMidgameModeInput.value = "resume";
+      adminPlayagainModeInput.value = "new";
+      state.selectedQuestions = null;
+      updatePickedQuestionsStatus();
       adminPasswordInput.value = "";
       adminQuestionsInput.value = "";
       aiQCountInput.value = "";
@@ -1343,6 +1488,9 @@
       const timePerQuestion = Math.max(5, parseInt(adminTimeInput.value, 10) || 25);
       const retryCooldownMinutes = Math.max(0, parseInt(adminRetryCooldownInput.value, 10) || 0);
       const deviceLimit = adminDeviceLimitInput.value === "single" ? "single" : "multiple";
+      const questionSelectionMode = adminQuestionModeInput.value === "random" ? "random" : "same";
+      const resumeMidGame = adminMidgameModeInput.value === "new" ? "new" : "resume";
+      const playAgainMode = adminPlayagainModeInput.value === "same" ? "same" : "new";
       const adminPassword = adminPasswordInput.value.trim();
 
       if (!roomCode) return alert("יש להזין קוד חדר תקין באנגלית או מספרים.");
@@ -1361,16 +1509,30 @@
         const finalCount = Math.min(questionCount, parsedQuestions.length);
         adminCountInput.value = finalCount;
 
+        // אם נבחר מצב "אותן שאלות לכולם" וטרם נבחר סט תואם בגודלו – נבחר סט אוטומטית
+        let finalSelectedQuestions = state.selectedQuestions;
+        if (questionSelectionMode === "same") {
+          if (!Array.isArray(finalSelectedQuestions) || finalSelectedQuestions.length !== finalCount) {
+            finalSelectedQuestions = shuffleArray(parsedQuestions).slice(0, finalCount);
+            state.selectedQuestions = finalSelectedQuestions;
+          }
+        }
+
         await set(ref(db, `rooms/${roomCode}/config`), {
           title,
           questionCount: finalCount,
           timePerQuestion,
           retryCooldownMinutes,
           deviceLimit,
+          questionSelectionMode,
+          resumeMidGame,
+          playAgainMode,
+          selectedQuestions: finalSelectedQuestions || null,
           adminPassword,
           questions: parsedQuestions,
           updatedAt: Date.now()
         });
+        updatePickedQuestionsStatus();
 
         adminModeBadge.textContent = "נשמר ✅";
         liveRoomTitle.textContent = title;

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>טריוויה לבגרות בהיסטוריה – תקופת המנדט הבריטי</title>
+  <title>טריוויה תחרותית בזמן אמת</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap');
@@ -17,11 +17,16 @@
   <header class="bg-slate-800 border-b border-slate-700 py-4 px-6 shadow-md">
     <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-xl md:text-2xl font-black text-amber-400">טריוויה לבגרות בהיסטוריה</h1>
-        <p class="text-xs md:text-sm text-slate-400">תקופת המנדט הבריטי בארץ ישראל • משחק תחרותי בזמן אמת</p>
+        <h1 id="header-title" class="text-xl md:text-2xl font-black text-amber-400">טריוויה תחרותית בזמן אמת</h1>
+        <p id="header-subtitle" class="text-xs md:text-sm text-slate-400">משחק לימודי מרובה משתתפים</p>
       </div>
-      <div id="connection-badge" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-700 text-slate-300">
-        בודק חיבור...
+      <div class="flex items-center gap-3">
+        <div id="connection-badge" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-700 text-slate-300">
+          בודק חיבור...
+        </div>
+        <button id="open-admin-btn" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-200 transition cursor-pointer">
+          ⚙️ כניסת מנהל
+        </button>
       </div>
     </div>
   </header>
@@ -29,10 +34,10 @@
   <!-- תוכן ראשי -->
   <main class="flex-1 max-w-6xl w-full mx-auto p-4 md:p-6">
 
-    <!-- מסך כניסה -->
+    <!-- ==================== מסך כניסת משתתף ==================== -->
     <section id="screen-join" class="max-w-md mx-auto mt-10 bg-slate-800 border border-slate-700 rounded-2xl p-6 md:p-8 shadow-xl">
-      <h2 class="text-2xl font-bold mb-2 text-center">הצטרפות למשחק</h2>
-      <p class="text-sm text-slate-400 text-center mb-6">הכנס שם וקוד חדר כדי להתחרות מול כולם בו-זמנית</p>
+      <h2 id="join-quiz-title" class="text-2xl font-bold mb-2 text-center text-amber-400">הצטרפות למשחק</h2>
+      <p class="text-sm text-slate-400 text-center mb-6">הכנס שם כדי להתחרות מול כולם בו-זמנית</p>
 
       <form id="join-form" class="space-y-4">
         <div>
@@ -41,9 +46,9 @@
             class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
         </div>
 
-        <div>
-          <label for="room-code" class="block text-sm font-medium text-slate-300 mb-1">קוד חדר (זהה לכל המתחרים)</label>
-          <input id="room-code" type="text" required maxlength="16" value="MANDATE2027"
+        <div id="room-code-wrapper">
+          <label for="room-code" class="block text-sm font-medium text-slate-300 mb-1">קוד חדר</label>
+          <input id="room-code" type="text" required maxlength="20" value="MANDATE2027"
             class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-600 text-white uppercase tracking-wider focus:outline-none focus:border-amber-400" />
         </div>
 
@@ -54,7 +59,7 @@
       </form>
     </section>
 
-    <!-- מסך משחק + לוח מתחרים חי -->
+    <!-- ==================== מסך משחק למשתתף ==================== -->
     <section id="screen-game" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
 
       <!-- אזור השאלה -->
@@ -62,10 +67,9 @@
         <div id="question-card" class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl">
           <div class="flex items-center justify-between text-sm text-slate-400 mb-3">
             <span id="question-topic" class="px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 font-bold">נושא</span>
-            <span id="question-counter" class="font-bold text-slate-300">שאלה 1 מתוך 16</span>
+            <span id="question-counter" class="font-bold text-slate-300">שאלה 1</span>
           </div>
 
-          <!-- סרגל זמן -->
           <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden mb-5">
             <div id="timer-bar" class="bg-amber-400 h-full w-full transition-all duration-1000 ease-linear"></div>
           </div>
@@ -74,7 +78,6 @@
 
           <div id="options-container" class="grid grid-cols-1 gap-3"></div>
 
-          <!-- משוב והסבר לאחר מענה -->
           <div id="feedback-box" class="hidden mt-5 p-4 rounded-xl border text-sm leading-relaxed">
             <p id="feedback-title" class="font-bold text-base mb-1"></p>
             <p id="feedback-explanation" class="text-slate-200"></p>
@@ -98,7 +101,7 @@
         </div>
       </div>
 
-      <!-- לוח התקדמות מתחרים בזמן אמת -->
+      <!-- לוח התקדמות מתחרים (ללא כפתור איפוס) -->
       <aside class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl flex flex-col max-h-[80vh]">
         <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
           <div>
@@ -112,7 +115,99 @@
 
         <div class="pt-4 mt-4 border-t border-slate-700 flex justify-between items-center text-xs text-slate-400">
           <button id="leave-btn" class="text-rose-400 hover:text-rose-300 font-medium cursor-pointer">יציאה מהחדר</button>
-          <button id="reset-room-btn" class="text-slate-400 hover:text-white cursor-pointer" title="מנקה את כל המשתתפים מהחדר">איפוס חדר</button>
+          <span class="text-slate-500">עדכון חי</span>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ==================== עמוד מנהל ==================== -->
+    <section id="screen-admin" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- הגדרות חידון ויצירת קישור -->
+      <div class="lg:col-span-2 bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+          <h2 class="text-2xl font-black text-amber-400">ניהול חידון</h2>
+          <button id="close-admin-btn" class="text-sm text-slate-400 hover:text-white cursor-pointer">← חזרה למסך כניסה</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1">שם החידון</label>
+            <input id="admin-title" type="text" value="תקופת המנדט הבריטי בארץ ישראל"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1">קוד חדר (באנגלית/מספרים)</label>
+            <div class="flex gap-2">
+              <input id="admin-room" type="text" value="MANDATE2027"
+                class="flex-1 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white uppercase font-mono focus:outline-none focus:border-amber-400" />
+              <button id="gen-room-btn" type="button" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold cursor-pointer" title="צור קוד אקראי">🎲 אקראי</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1">כמות שאלות במשחק</label>
+            <input id="admin-count" type="number" min="1" max="100" value="16"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1">זמן לכל שאלה (בשניות)</label>
+            <input id="admin-time" type="number" min="5" max="180" value="25"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <!-- עורך שאלות בפורמט JSON -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <label class="text-sm font-medium text-slate-300">מאגר השאלות (פורמט JSON – ניתן להחליף בכל נושא)</label>
+            <button id="load-default-q-btn" type="button" class="text-xs text-amber-400 hover:underline cursor-pointer">טען שאלות ברירת מחדל (המנדט הבריטי)</button>
+          </div>
+          <textarea id="admin-questions" rows="9" dir="ltr"
+            class="w-full p-3 rounded-xl bg-slate-950 border border-slate-600 text-emerald-300 font-mono text-xs focus:outline-none focus:border-amber-400"></textarea>
+          <p class="text-xs text-slate-400 mt-1">טיפ: כדי להחליף חומר, בקש ממני לייצר שאלות חדשות בפורמט JSON על כל נושא והדבק כאן.</p>
+        </div>
+
+        <button id="save-room-btn" type="button"
+          class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-lg transition cursor-pointer">
+          שמור הגדרות וצור קישור למשתתפים
+        </button>
+
+        <!-- תיבת הקישור לשיתוף -->
+        <div id="share-box" class="hidden p-4 rounded-xl bg-emerald-950/50 border border-emerald-500/40 space-y-2">
+          <p class="text-sm font-bold text-emerald-300">✅ החדר נשמר! שלח את הקישור הזה למשתתפים:</p>
+          <div class="flex gap-2">
+            <input id="share-link-input" type="text" readonly dir="ltr"
+              class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 font-mono" />
+            <button id="copy-link-btn" type="button"
+              class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer">
+              העתק קישור
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- מעקב חי ושליטה על החדר (למנהל בלבד) -->
+      <aside class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl flex flex-col max-h-[85vh]">
+        <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+          <div>
+            <h3 class="font-bold text-lg text-amber-400">מעקב חי (מנהל)</h3>
+            <p class="text-xs text-slate-400">חדר: <span id="admin-display-room" class="font-mono text-slate-200">MANDATE2027</span></p>
+          </div>
+          <span id="admin-players-count" class="text-xs bg-slate-700 px-2.5 py-1 rounded-full font-bold">0 משתתפים</span>
+        </div>
+
+        <div id="admin-leaderboard-list" class="space-y-3 overflow-y-auto flex-1 pl-1">
+          <p class="text-xs text-slate-500 text-center mt-6">שמור חדר כדי לצפות במשתתפים בזמן אמת.</p>
+        </div>
+
+        <div class="pt-4 mt-4 border-t border-slate-700">
+          <button id="admin-reset-room-btn" type="button"
+            class="w-full py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 font-bold text-sm transition cursor-pointer">
+            🗑️ אפס משתתפים וניקוד בחדר
+          </button>
         </div>
       </aside>
     </section>
@@ -121,7 +216,10 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, set, get, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // סיסמת מנהל אופציונלית: השאר ריק ("") לכניסה ללא סיסמה, או הזן סיסמה (למשל "1234")
+    const ADMIN_PIN = "";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDmrJF0-IVBLYmTag4V4G6-auS_hQbdn14",
@@ -134,33 +232,23 @@
     };
 
     const badge = document.getElementById("connection-badge");
-    const isFirebaseConfigured = Boolean(
-      firebaseConfig.databaseURL &&
-      !firebaseConfig.databaseURL.includes("PASTE_YOUR_")
-    );
-
     let db = null;
 
-    if (isFirebaseConfigured) {
-      try {
-        const app = initializeApp(firebaseConfig);
-        db = getDatabase(app);
-        badge.textContent = "מחובר ל-Firebase (זמן אמת)";
-        badge.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
-      } catch (err) {
-        console.error("Firebase init error:", err);
-        badge.textContent = "שגיאה בחיבור ל-Firebase – עובר למצב מקומי";
-        badge.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30";
-      }
-    } else {
-      badge.textContent = "מצב תרגול מקומי (חסר databaseURL)";
-      badge.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30";
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getDatabase(app);
+      badge.textContent = "מחובר ל-Firebase (זמן אמת)";
+      badge.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+    } catch (err) {
+      console.error("Firebase init error:", err);
+      badge.textContent = "שגיאה בחיבור ל-Firebase";
+      badge.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30";
     }
 
     // =========================================================================
-    // מאגר השאלות (16 שאלות, 4 נושאים מתוך דף הסיכום)
+    // מאגר שאלות ברירת מחדל (המנדט הבריטי)
     // =========================================================================
-    const QUESTIONS = [
+    const DEFAULT_QUESTIONS = [
       {
         topic: "הצהרת בלפור (1917)",
         question: "מה היה אחד האינטרסים המלחמתיים של בריטניה במתן הצהרת בלפור בנובמבר 1917?",
@@ -200,12 +288,7 @@
       {
         topic: "הצהרת בלפור (1917)",
         question: "איזה תאריך קרא היישוב היהודי לציין כחג לאומי בעקבות הצהרת בלפור?",
-        options: [
-          "ב' בנובמבר",
-          "י\"ד באייר",
-          "כ\"ט בנובמבר",
-          "א' בספטמבר"
-        ],
+        options: ["ב' בנובמבר", "י\"ד באייר", "כ\"ט בנובמבר", "א' בספטמבר"],
         correct: 0,
         explanation: "בעקבות ההצהרה נערכו חגיגות נרחבות ועלתה קריאה לציין את ב' בנובמבר כחג לאומי."
       },
@@ -260,12 +343,7 @@
       {
         topic: "הלאומיות הערבית",
         question: "אילו שתי משפחות משפיעות מייצגות את הזהות השבטית-משפחתית של ערביי הארץ לפני מלה\"ע ה-1?",
-        options: [
-          "אל-נשאשיבי ואל-חוסייני",
-          "פייסל ובלפור",
-          "אל-חוסייני וניל\"י",
-          "פיל ואל-נשאשיבי"
-        ],
+        options: ["אל-נשאשיבי ואל-חוסייני", "פייסל ובלפור", "אל-חוסייני וניל\"י", "פיל ואל-נשאשיבי"],
         correct: 0,
         explanation: "הזהות השבטית-משפחתית התבטאה בהשתייכות למשפחות משפיעות כמו אל-נשאשיבי ואל-חוסייני."
       },
@@ -355,24 +433,36 @@
       }
     ];
 
-    const QUESTION_TIME_SEC = 25;
+    // =========================================================================
+    // מצב האפליקציה
+    // =========================================================================
     let state = {
       playerId: "p_" + Math.random().toString(36).substring(2, 10),
       playerName: "",
       roomCode: "",
+      quizTitle: "טריוויה תחרותית",
+      timePerQuestion: 25,
+      activeQuestions: [...DEFAULT_QUESTIONS],
       currentIndex: 0,
       score: 0,
       correctCount: 0,
-      streak: 0,
       answered: false,
-      timeLeft: QUESTION_TIME_SEC,
+      timeLeft: 25,
       timerInterval: null,
-      unsubscribe: null
+      unsubscribePlayer: null,
+      unsubscribeAdmin: null
     };
 
+    // אלמנטים
     const screenJoin = document.getElementById("screen-join");
     const screenGame = document.getElementById("screen-game");
-    const joinForm = document.getElementById("join-form");
+    const screenAdmin = document.getElementById("screen-admin");
+    const openAdminBtn = document.getElementById("open-admin-btn");
+    const headerTitle = document.getElementById("header-title");
+    const joinQuizTitle = document.getElementById("join-quiz-title");
+    const roomCodeInput = document.getElementById("room-code");
+    const roomCodeWrapper = document.getElementById("room-code-wrapper");
+
     const questionCard = document.getElementById("question-card");
     const questionTopic = document.getElementById("question-topic");
     const questionCounter = document.getElementById("question-counter");
@@ -389,56 +479,80 @@
     const playersCount = document.getElementById("players-count");
     const displayRoomCode = document.getElementById("display-room-code");
 
-    function getShuffledOptions(q) {
-      const items = q.options.map((text, idx) => ({ text, isCorrect: idx === q.correct }));
-      for (let i = items.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [items[i], items[j]] = [items[j], items[i]];
-      }
-      return items;
+    // אלמנטים של עמוד מנהל
+    const adminTitleInput = document.getElementById("admin-title");
+    const adminRoomInput = document.getElementById("admin-room");
+    const adminCountInput = document.getElementById("admin-count");
+    const adminTimeInput = document.getElementById("admin-time");
+    const adminQuestionsInput = document.getElementById("admin-questions");
+    const shareBox = document.getElementById("share-box");
+    const shareLinkInput = document.getElementById("share-link-input");
+    const adminDisplayRoom = document.getElementById("admin-display-room");
+    const adminPlayersCount = document.getElementById("admin-players-count");
+    const adminLeaderboardList = document.getElementById("admin-leaderboard-list");
+
+    adminQuestionsInput.value = JSON.stringify(DEFAULT_QUESTIONS, null, 2);
+
+    // =========================================================================
+    // בדיקת פרמטר ?room= בקישור (קישור שנשלח למשתתפים)
+    // =========================================================================
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlRoom = urlParams.get("room");
+    if (urlRoom) {
+      const cleanRoom = urlRoom.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      roomCodeInput.value = cleanRoom;
+      roomCodeWrapper.classList.add("hidden"); // מסתיר את שדה קוד החדר
+      openAdminBtn.classList.add("hidden");    // מסתיר את כפתור המנהל מהמשתתפים
+      loadRoomPreview(cleanRoom);
     }
 
-    function syncPlayerState(finished = false) {
-      const payload = {
-        name: state.playerName,
-        score: state.score,
-        currentQuestion: finished ? QUESTIONS.length : state.currentIndex,
-        totalQuestions: QUESTIONS.length,
-        correctCount: state.correctCount,
-        streak: state.streak,
-        finished,
-        updatedAt: Date.now()
-      };
-
-      if (db) {
-        const playerRef = ref(db, `rooms/${state.roomCode}/players/${state.playerId}`);
-        set(playerRef, payload).catch((err) => console.error("Sync error:", err));
-      } else {
-        renderLeaderboard({ [state.playerId]: payload });
-      }
-    }
-
-    function listenToRoom() {
+    async function loadRoomPreview(roomCode) {
       if (!db) return;
-      const roomRef = ref(db, `rooms/${state.roomCode}/players`);
-      state.unsubscribe = onValue(roomRef, (snapshot) => {
-        const data = snapshot.val() || {};
-        renderLeaderboard(data);
-      }, (err) => {
-        console.error("Listen error:", err);
-      });
+      try {
+        const snap = await get(ref(db, `rooms/${roomCode}/config`));
+        if (snap.exists()) {
+          const cfg = snap.val();
+          if (cfg.title) {
+            headerTitle.textContent = cfg.title;
+            joinQuizTitle.textContent = cfg.title;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
     }
 
-    function renderLeaderboard(playersObj) {
-      const players = Object.entries(playersObj).map(([id, p]) => ({ id, ...p }));
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      }[m]));
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function renderLeaderboardTo(containerEl, countEl, playersObj, highlightId = null) {
+      const players = Object.entries(playersObj || {}).map(([id, p]) => ({ id, ...p }));
       players.sort((a, b) => b.score - a.score || b.currentQuestion - a.currentQuestion);
 
-      playersCount.textContent = `${players.length} משתתפים`;
-      leaderboardList.innerHTML = "";
+      countEl.textContent = `${players.length} משתתפים`;
+      containerEl.innerHTML = "";
+
+      if (players.length === 0) {
+        containerEl.innerHTML = `<p class="text-xs text-slate-500 text-center mt-6">אין עדיין משתתפים בחדר.</p>`;
+        return;
+      }
 
       players.forEach((p, index) => {
-        const isMe = p.id === state.playerId;
-        const percent = Math.min(100, Math.round((p.currentQuestion / (p.totalQuestions || QUESTIONS.length)) * 100));
+        const isMe = highlightId && p.id === highlightId;
+        const total = p.totalQuestions || state.activeQuestions.length || 1;
+        const percent = Math.min(100, Math.round((p.currentQuestion / total) * 100));
         const rankEmoji = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `${index + 1}.`;
 
         const card = document.createElement("div");
@@ -456,39 +570,157 @@
             <div class="progress-transition h-full ${p.finished ? "bg-emerald-400" : "bg-amber-400"}" style="width: ${percent}%"></div>
           </div>
           <div class="flex justify-between text-[11px] text-slate-400">
-            <span>${p.finished ? "סיים! ✅" : `שאלה ${Math.min(p.currentQuestion + 1, QUESTIONS.length)} מתוך ${QUESTIONS.length}`}</span>
+            <span>${p.finished ? "סיים! ✅" : `שאלה ${Math.min(p.currentQuestion + 1, total)} מתוך ${total}`}</span>
             <span>${p.correctCount || 0} נכונות</span>
           </div>
         `;
-        leaderboardList.appendChild(card);
+        containerEl.appendChild(card);
       });
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
-      }[m]));
+    // =========================================================================
+    // לוגיקת עמוד המנהל
+    // =========================================================================
+    openAdminBtn.addEventListener("click", () => {
+      if (ADMIN_PIN) {
+        const pin = prompt("הכנס סיסמת מנהל:");
+        if (pin !== ADMIN_PIN) {
+          if (pin !== null) alert("סיסמה שגויה");
+          return;
+        }
+      }
+      screenJoin.classList.add("hidden");
+      screenGame.classList.add("hidden");
+      screenAdmin.classList.remove("hidden");
+      listenAdminRoom(adminRoomInput.value.trim().toUpperCase());
+    });
+
+    document.getElementById("close-admin-btn").addEventListener("click", () => {
+      if (state.unsubscribeAdmin) state.unsubscribeAdmin();
+      screenAdmin.classList.add("hidden");
+      screenJoin.classList.remove("hidden");
+    });
+
+    document.getElementById("gen-room-btn").addEventListener("click", () => {
+      const code = "QUIZ" + Math.random().toString(36).substring(2, 6).toUpperCase();
+      adminRoomInput.value = code;
+    });
+
+    document.getElementById("load-default-q-btn").addEventListener("click", () => {
+      adminQuestionsInput.value = JSON.stringify(DEFAULT_QUESTIONS, null, 2);
+      adminCountInput.value = DEFAULT_QUESTIONS.length;
+    });
+
+    function listenAdminRoom(roomCode) {
+      if (!db || !roomCode) return;
+      if (state.unsubscribeAdmin) state.unsubscribeAdmin();
+      adminDisplayRoom.textContent = roomCode;
+      const roomRef = ref(db, `rooms/${roomCode}/players`);
+      state.unsubscribeAdmin = onValue(roomRef, (snapshot) => {
+        renderLeaderboardTo(adminLeaderboardList, adminPlayersCount, snapshot.val(), null);
+      });
+    }
+
+    document.getElementById("save-room-btn").addEventListener("click", async () => {
+      if (!db) return alert("אין חיבור ל-Firebase");
+
+      const roomCode = adminRoomInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      const title = adminTitleInput.value.trim() || "טריוויה תחרותית";
+      const questionCount = Math.max(1, parseInt(adminCountInput.value, 10) || 10);
+      const timePerQuestion = Math.max(5, parseInt(adminTimeInput.value, 10) || 25);
+
+      if (!roomCode) return alert("יש להזין קוד חדר תקין באנגלית או מספרים.");
+
+      let parsedQuestions;
+      try {
+        parsedQuestions = JSON.parse(adminQuestionsInput.value);
+        if (!Array.isArray(parsedQuestions) || parsedQuestions.length === 0) {
+          throw new Error("רשימת השאלות ריקה");
+        }
+      } catch (e) {
+        return alert("שגיאה בפורמט השאלות (JSON לא תקין): " + e.message);
+      }
+
+      try {
+        await set(ref(db, `rooms/${roomCode}/config`), {
+          title,
+          questionCount: Math.min(questionCount, parsedQuestions.length),
+          timePerQuestion,
+          questions: parsedQuestions,
+          updatedAt: Date.now()
+        });
+
+        const baseUrl = window.location.origin + window.location.pathname;
+        shareLinkInput.value = `${baseUrl}?room=${roomCode}`;
+        shareBox.classList.remove("hidden");
+        listenAdminRoom(roomCode);
+      } catch (err) {
+        alert("שגיאה בשמירה ל-Firebase: " + err.message);
+      }
+    });
+
+    document.getElementById("copy-link-btn").addEventListener("click", () => {
+      shareLinkInput.select();
+      navigator.clipboard.writeText(shareLinkInput.value);
+      const btn = document.getElementById("copy-link-btn");
+      btn.textContent = "הועתק! ✅";
+      setTimeout(() => (btn.textContent = "העתק קישור"), 2000);
+    });
+
+    document.getElementById("admin-reset-room-btn").addEventListener("click", () => {
+      const roomCode = adminDisplayRoom.textContent;
+      if (!confirm(`למחוק את כל המשתתפים והניקוד בחדר ${roomCode}?`)) return;
+      if (db) {
+        remove(ref(db, `rooms/${roomCode}/players`));
+      }
+    });
+
+    // =========================================================================
+    // לוגיקת המשחק למשתתף
+    // =========================================================================
+    function syncPlayerState(finished = false) {
+      if (!db) return;
+      const payload = {
+        name: state.playerName,
+        score: state.score,
+        currentQuestion: finished ? state.activeQuestions.length : state.currentIndex,
+        totalQuestions: state.activeQuestions.length,
+        correctCount: state.correctCount,
+        finished,
+        updatedAt: Date.now()
+      };
+      set(ref(db, `rooms/${state.roomCode}/players/${state.playerId}`), payload)
+        .catch((err) => console.error("Sync error:", err));
+    }
+
+    function listenToPlayerRoom() {
+      if (!db) return;
+      if (state.unsubscribePlayer) state.unsubscribePlayer();
+      const roomRef = ref(db, `rooms/${state.roomCode}/players`);
+      state.unsubscribePlayer = onValue(roomRef, (snapshot) => {
+        renderLeaderboardTo(leaderboardList, playersCount, snapshot.val(), state.playerId);
+      });
     }
 
     function loadQuestion() {
       clearInterval(state.timerInterval);
       state.answered = false;
-      state.timeLeft = QUESTION_TIME_SEC;
+      state.timeLeft = state.timePerQuestion;
       feedbackBox.classList.add("hidden");
 
-      const q = QUESTIONS[state.currentIndex];
-      questionTopic.textContent = q.topic;
-      questionCounter.textContent = `שאלה ${state.currentIndex + 1} מתוך ${QUESTIONS.length}`;
+      const q = state.activeQuestions[state.currentIndex];
+      questionTopic.textContent = q.topic || "כללי";
+      questionCounter.textContent = `שאלה ${state.currentIndex + 1} מתוך ${state.activeQuestions.length}`;
       questionText.textContent = q.question;
 
       optionsContainer.innerHTML = "";
-      const shuffled = getShuffledOptions(q);
+      const shuffled = shuffleArray(q.options.map((text, idx) => ({ text, isCorrect: idx === q.correct })));
 
       shuffled.forEach((opt) => {
         const btn = document.createElement("button");
         btn.className = "w-full text-right p-4 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-600 transition font-medium cursor-pointer";
         btn.textContent = opt.text;
-        btn.onclick = () => handleAnswer(btn, opt.isCorrect, q.explanation, shuffled);
+        btn.onclick = () => handleAnswer(btn, opt.isCorrect, q.explanation || "", shuffled);
         optionsContainer.appendChild(btn);
       });
 
@@ -498,7 +730,7 @@
         updateTimerBar();
         if (state.timeLeft <= 0) {
           clearInterval(state.timerInterval);
-          handleTimeout(q.explanation, shuffled);
+          handleTimeout(q.explanation || "", shuffled);
         }
       }, 1000);
 
@@ -506,7 +738,7 @@
     }
 
     function updateTimerBar() {
-      const pct = Math.max(0, (state.timeLeft / QUESTION_TIME_SEC) * 100);
+      const pct = Math.max(0, (state.timeLeft / state.timePerQuestion) * 100);
       timerBar.style.width = `${pct}%`;
       timerBar.className = `h-full transition-all duration-1000 ease-linear ${pct < 30 ? "bg-rose-500" : "bg-amber-400"}`;
     }
@@ -529,17 +761,15 @@
       lockOptions(shuffled);
 
       if (isCorrect) {
-        const speedBonus = Math.round((state.timeLeft / QUESTION_TIME_SEC) * 50);
+        const speedBonus = Math.round((state.timeLeft / state.timePerQuestion) * 50);
         const gained = 100 + speedBonus;
         state.score += gained;
         state.correctCount++;
-        state.streak++;
 
         feedbackBox.className = "mt-5 p-4 rounded-xl border border-emerald-500/40 bg-emerald-950/40 text-sm leading-relaxed";
         feedbackTitle.textContent = `תשובה נכונה! (+${gained} נקודות)`;
         feedbackTitle.className = "font-bold text-base mb-1 text-emerald-400";
       } else {
-        state.streak = 0;
         clickedBtn.classList.add("bg-rose-600/30", "border-rose-500", "text-rose-200");
 
         feedbackBox.className = "mt-5 p-4 rounded-xl border border-rose-500/40 bg-rose-950/40 text-sm leading-relaxed";
@@ -548,7 +778,7 @@
       }
 
       feedbackExplanation.textContent = explanation;
-      nextBtn.textContent = state.currentIndex === QUESTIONS.length - 1 ? "סיום וסיכום תוצאות 🏆" : "לשאלה הבאה ←";
+      nextBtn.textContent = state.currentIndex === state.activeQuestions.length - 1 ? "סיום וסיכום תוצאות 🏆" : "לשאלה הבאה ←";
       feedbackBox.classList.remove("hidden");
       syncPlayerState(false);
     }
@@ -556,21 +786,20 @@
     function handleTimeout(explanation, shuffled) {
       if (state.answered) return;
       state.answered = true;
-      state.streak = 0;
       lockOptions(shuffled);
 
       feedbackBox.className = "mt-5 p-4 rounded-xl border border-amber-500/40 bg-amber-950/40 text-sm leading-relaxed";
       feedbackTitle.textContent = "נגמר הזמן!";
       feedbackTitle.className = "font-bold text-base mb-1 text-amber-400";
       feedbackExplanation.textContent = explanation;
-      nextBtn.textContent = state.currentIndex === QUESTIONS.length - 1 ? "סיום וסיכום תוצאות 🏆" : "לשאלה הבאה ←";
+      nextBtn.textContent = state.currentIndex === state.activeQuestions.length - 1 ? "סיום וסיכום תוצאות 🏆" : "לשאלה הבאה ←";
       feedbackBox.classList.remove("hidden");
       syncPlayerState(false);
     }
 
     nextBtn.addEventListener("click", () => {
       state.currentIndex++;
-      if (state.currentIndex < QUESTIONS.length) {
+      if (state.currentIndex < state.activeQuestions.length) {
         loadQuestion();
       } else {
         finishGame();
@@ -581,29 +810,59 @@
       clearInterval(state.timerInterval);
       questionCard.classList.add("hidden");
       finishCard.classList.remove("hidden");
-      finalSummary.textContent = `צברת ${state.score} נקודות וענית נכון על ${state.correctCount} מתוך ${QUESTIONS.length} שאלות.`;
+      finalSummary.textContent = `צברת ${state.score} נקודות וענית נכון על ${state.correctCount} מתוך ${state.activeQuestions.length} שאלות.`;
       syncPlayerState(true);
     }
 
-    joinForm.addEventListener("submit", (e) => {
+    document.getElementById("join-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       state.playerName = document.getElementById("player-name").value.trim();
-      state.roomCode = document.getElementById("room-code").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      state.roomCode = roomCodeInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       if (!state.playerName || !state.roomCode) return;
+
+      let pool = [...DEFAULT_QUESTIONS];
+      let count = DEFAULT_QUESTIONS.length;
+      state.timePerQuestion = 25;
+
+      if (db) {
+        try {
+          const snap = await get(ref(db, `rooms/${state.roomCode}/config`));
+          if (snap.exists()) {
+            const cfg = snap.val();
+            if (cfg.title) headerTitle.textContent = cfg.title;
+            if (cfg.timePerQuestion) state.timePerQuestion = cfg.timePerQuestion;
+            if (Array.isArray(cfg.questions) && cfg.questions.length > 0) {
+              pool = cfg.questions;
+            }
+            if (cfg.questionCount) {
+              count = Math.min(cfg.questionCount, pool.length);
+            } else {
+              count = pool.length;
+            }
+          }
+        } catch (err) {
+          console.error("Config load error:", err);
+        }
+      }
+
+      state.activeQuestions = shuffleArray(pool).slice(0, count);
+      state.currentIndex = 0;
+      state.score = 0;
+      state.correctCount = 0;
 
       displayRoomCode.textContent = state.roomCode;
       screenJoin.classList.add("hidden");
       screenGame.classList.remove("hidden");
 
-      listenToRoom();
+      listenToPlayerRoom();
       loadQuestion();
     });
 
     document.getElementById("play-again-btn").addEventListener("click", () => {
+      state.activeQuestions = shuffleArray(state.activeQuestions);
       state.currentIndex = 0;
       state.score = 0;
       state.correctCount = 0;
-      state.streak = 0;
       finishCard.classList.add("hidden");
       questionCard.classList.remove("hidden");
       loadQuestion();
@@ -613,18 +872,10 @@
       clearInterval(state.timerInterval);
       if (db) {
         remove(ref(db, `rooms/${state.roomCode}/players/${state.playerId}`));
-        if (state.unsubscribe) state.unsubscribe();
+        if (state.unsubscribePlayer) state.unsubscribePlayer();
       }
       location.reload();
-    });
-
-    document.getElementById("reset-room-btn").addEventListener("click", () => {
-      if (!confirm("למחוק את כל המשתתפים והניקוד בחדר הנוכחי?")) return;
-      if (db) {
-        remove(ref(db, `rooms/${state.roomCode}/players`));
-      }
     });
   </script>
 </body>
 </html>
-```[cite: 1, 2, 3, 4]

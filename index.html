@@ -289,7 +289,9 @@
             if (boundEntry) {
               const [, boundPlayer] = boundEntry;
               playerNameInput.value = boundPlayer.name || "";
-              joinNotice.textContent = `חדר זה מוגבל למשתמש אחד לכל מכשיר. מכשיר זה משויך למשתתף "${boundPlayer.name}".`;
+              playerNameInput.readOnly = true;
+              playerNameInput.classList.add("opacity-75", "cursor-not-allowed");
+              joinNotice.textContent = `חדר זה מוגבל למשתמש אחד לכל מכשיר. מכשיר זה משויך למשתתף "${boundPlayer.name}" ולא ניתן להחליף שם.`;
               joinNotice.classList.remove("hidden");
             } else {
               clearDeviceRoomRecord(roomCode);
@@ -728,8 +730,8 @@
       clearInterval(state.timerInterval);
       clearInterval(state.retryTimerInterval);
       if (db) {
-        // אם המשתתף כבר סיים את החידון – שומרים את הרשומה שלו לצורך מעקב, הגבלת מכשיר וזמן המתנה
-        if (!state.finished) {
+        // במצב "משתמש אחד לכל מכשיר" או לאחר סיום החידון – לא מוחקים את הרשומה כדי לשמור על נעילת המכשיר והמעקב
+        if (!state.finished && state.deviceLimit !== "single") {
           remove(ref(db, `rooms/${state.roomCode}/players/${state.playerId}`));
         }
         if (state.unsubscribePlayer) state.unsubscribePlayer();

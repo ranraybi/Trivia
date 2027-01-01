@@ -339,6 +339,18 @@
         <div class="p-4 overflow-y-auto flex-1 space-y-3" id="modal-answers-list">
           <p class="text-xs text-slate-400 text-center py-6">המשתתף עדיין לא ענה על שאלות.</p>
         </div>
+
+        <!-- פעולות על המשתתף -->
+        <div class="p-4 border-t border-slate-700 bg-slate-900/60 flex flex-wrap items-center justify-end gap-2">
+          <button id="modal-reset-player-btn" type="button"
+            class="px-4 py-2 rounded-xl bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/40 text-amber-300 font-bold text-xs transition cursor-pointer">
+            🔄 אפס משתתף זה
+          </button>
+          <button id="modal-delete-player-btn" type="button"
+            class="px-4 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 font-bold text-xs transition cursor-pointer">
+            🗑️ מחק משתתף זה
+          </button>
+        </div>
       </div>
     </div>
 
@@ -877,6 +889,55 @@
     const modalStatWrong = document.getElementById("modal-stat-wrong");
     const modalStatScore = document.getElementById("modal-stat-score");
     const modalAnswersList = document.getElementById("modal-answers-list");
+    const modalResetPlayerBtn = document.getElementById("modal-reset-player-btn");
+    const modalDeletePlayerBtn = document.getElementById("modal-delete-player-btn");
+
+    async function resetSinglePlayer(playerId) {
+      const roomCode = adminDisplayRoom.textContent;
+      const p = state.currentRoomPlayers[playerId];
+      if (!db || !roomCode || roomCode === "-" || !p) return;
+      if (!confirm(`לאפס את הניקוד, ההיסטוריה וזמן ההמתנה של "${p.name || "המשתתף"}"?`)) return;
+
+      try {
+        await set(ref(db, `rooms/${roomCode}/players/${playerId}`), {
+          deviceId: p.deviceId || null,
+          name: p.name || "משתתף",
+          score: 0,
+          currentQuestion: 0,
+          answeredCount: 0,
+          totalQuestions: p.totalQuestions || 1,
+          correctCount: 0,
+          wrongCount: 0,
+          answersHistory: [],
+          finished: false,
+          lastFinishedAt: null,
+          updatedAt: Date.now()
+        });
+      } catch (err) {
+        alert("שגיאה באיפוס המשתתף: " + err.message);
+      }
+    }
+
+    async function deleteSinglePlayer(playerId) {
+      const roomCode = adminDisplayRoom.textContent;
+      const p = state.currentRoomPlayers[playerId];
+      if (!db || !roomCode || roomCode === "-" || !p) return;
+      if (!confirm(`למחוק את "${p.name || "המשתתף"}" מהחדר ${roomCode}?`)) return;
+
+      try {
+        await remove(ref(db, `rooms/${roomCode}/players/${playerId}`));
+        if (state.selectedPlayerId === playerId) closePlayerModal();
+      } catch (err) {
+        alert("שגיאה במחיקת המשתתף: " + err.message);
+      }
+    }
+
+    modalResetPlayerBtn.addEventListener("click", () => {
+      if (state.selectedPlayerId) resetSinglePlayer(state.selectedPlayerId);
+    });
+    modalDeletePlayerBtn.addEventListener("click", () => {
+      if (state.selectedPlayerId) deleteSinglePlayer(state.selectedPlayerId);
+    });
 
     function closePlayerModal() {
       state.selectedPlayerId = null;
@@ -993,27 +1054,41 @@
         const percent = Math.min(100, Math.round((p.currentQuestion / total) * 100));
         const rankEmoji = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `${index + 1}.`;
 
-        const card = document.createElement("button");
-        card.type = "button";
+        const card = document.createElement("div");
         card.className = "w-full text-right p-3 rounded-xl border bg-slate-900/70 hover:bg-slate-700/70 border-slate-700 hover:border-amber-400/60 transition cursor-pointer";
 
         card.innerHTML = `
-          <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
             <div class="flex items-center gap-2 font-bold text-sm truncate">
               <span>${rankEmoji}</span>
               <span class="truncate">${escapeHtml(p.name)}</span>
             </div>
-            <span class="font-black text-amber-400 text-sm">${p.score} נק'</span>
+            <span class="font-black text-amber-400 text-sm whitespace-nowrap">${p.score} נק'</span>
           </div>
-          <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden mb-1">
+          <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden mb-1.5">
             <div class="progress-transition h-full ${p.finished ? "bg-emerald-400" : "bg-amber-400"}" style="width: ${percent}%"></div>
           </div>
-          <div class="flex justify-between text-[11px] text-slate-400">
-            <span>${p.finished ? "סיים! ✅" : `שאלה ${Math.min(p.currentQuestion + 1, total)} מתוך ${total}`}</span>
-            <span>${p.correctCount || 0} נכונות • <span class="text-amber-300">לחץ לפירוט</span></span>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>${p.finished ? "סיים! ✅" : `שאלה ${Math.min(p.currentQuestion + 1, total)} מתוך ${total}`} • ${p.correctCount || 0} נכונות</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-action="reset"
+                class="px-2 py-0.5 rounded-md bg-amber-600/20 hover:bg-amber-600/40 border border-amber-500/40 text-amber-300 font-bold transition cursor-pointer"
+                title="אפס משתתף זה">🔄 אפס</button>
+              <button type="button" data-action="delete"
+                class="px-2 py-0.5 rounded-md bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 font-bold transition cursor-pointer"
+                title="מחק משתתף זה">🗑️ מחק</button>
+            </div>
           </div>
         `;
         card.onclick = () => openPlayerDetails(p.id);
+        card.querySelector('[data-action="reset"]').addEventListener("click", (e) => {
+          e.stopPropagation();
+          resetSinglePlayer(p.id);
+        });
+        card.querySelector('[data-action="delete"]').addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteSinglePlayer(p.id);
+        });
         adminLeaderboardList.appendChild(card);
       });
 

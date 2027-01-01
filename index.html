@@ -235,6 +235,9 @@
       timePerQuestion: 25,
       quizTitle: "טריוויה תחרותית",
       retryCooldownMinutes: 0,
+      autoResetMinutes: 0,
+      historyLimit: 0,
+      lastHandledResetAt: 0,
       deviceLimit: "multiple",
       questionSelectionMode: "random",
       resumeMidGame: "resume",
@@ -338,6 +341,10 @@
 
       if (typeof cfg.retryCooldownMinutes === "number" && cfg.retryCooldownMinutes > 0) {
         rules.push(`לאחר סיום החידון, ניתן לשחק שוב רק לאחר המתנה של <strong>${cfg.retryCooldownMinutes} דקות</strong>.`);
+      }
+
+      if (typeof cfg.autoResetMinutes === "number" && cfg.autoResetMinutes > 0) {
+        rules.push(`התקדמות משתתף מתאפסת אוטומטית לאחר <strong>${cfg.autoResetMinutes} דקות</strong> של חוסר פעילות.`);
       }
 
       if (cfg.deviceLimit === "single") {
@@ -461,10 +468,33 @@
         activeQuestions: finished ? null : state.activeQuestions,
         finished,
         lastFinishedAt: finished ? (state.lastFinishedAt || now) : null,
+        resetAt: state.lastHandledResetAt || null,
         updatedAt: now
       };
       set(ref(db, `rooms/${state.roomCode}/players/${state.playerId}`), payload)
         .catch((err) => console.error("Sync error:", err));
+    }
+
+    function restartPlayerFromQuestionOne() {
+      clearInterval(state.timerInterval);
+      clearInterval(state.retryTimerInterval);
+      if (state.questionSelectionMode === "same" && Array.isArray(state.selectedQuestions) && state.selectedQuestions.length > 0) {
+        state.activeQuestions = [...state.selectedQuestions];
+      } else if (state.allQuestionsPool.length > 0) {
+        state.activeQuestions = shuffleArray(state.allQuestionsPool).slice(0, state.questionCount);
+      } else {
+        state.activeQuestions = shuffleArray(state.activeQuestions);
+      }
+      state.currentIndex = 0;
+      state.score = 0;
+      state.correctCount = 0;
+      state.wrongCount = 0;
+      state.answersHistory = [];
+      state.finished = false;
+      state.lastFinishedAt = null;
+      finishCard.classList.add("hidden");
+      questionCard.classList.remove("hidden");
+      loadQuestion();
     }
 
     function listenToPlayerRoom() {
@@ -472,7 +502,15 @@
       if (state.unsubscribePlayer) state.unsubscribePlayer();
       const roomRef = ref(db, `rooms/${state.roomCode}/players`);
       state.unsubscribePlayer = onValue(roomRef, (snapshot) => {
-        renderLeaderboard(snapshot.val());
+        const playersObj = snapshot.val() || {};
+        renderLeaderboard(playersObj);
+
+        // בדיקה אם המנהל איפס את המשתתף הנוכחי בזמן אמת -> החזרה מיידית לשאלה 1
+        const myData = playersObj[state.playerId];
+        if (myData && myData.resetAt && Number(myData.resetAt) > Number(state.lastHandledResetAt || 0)) {
+          state.lastHandledResetAt = Number(myData.resetAt);
+          restartPlayerFromQuestionOne();
+        }
       });
     }
 
@@ -641,6 +679,40 @@
       state.retryTimerInterval = setInterval(tick, 1000);
     }
 
+    async function saveHistoryEntry() {
+      if (!db || !state.roomCode) return;
+      const entryId = "h_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7);
+      const entry = {
+        id: entryId,
+        playerId: state.playerId,
+        deviceId: state.deviceId,
+        name: state.playerName,
+        score: state.score,
+        correctCount: state.correctCount,
+        wrongCount: state.wrongCount,
+        totalQuestions: state.activeQuestions.length,
+        answersHistory: state.answersHistory,
+        finishedAt: state.lastFinishedAt
+      };
+      try {
+        await set(ref(db, `rooms/${state.roomCode}/history/${entryId}`), entry);
+        // אם הוגדרה מגבלת כמות רשומות בהיסטוריה – הסרת הרשומות הישנות ביותר
+        if (state.historyLimit > 0) {
+          const histSnap = await get(ref(db, `rooms/${state.roomCode}/history`));
+          if (histSnap.exists()) {
+            const entries = Object.entries(histSnap.val()).map(([id, h]) => ({ id, finishedAt: Number(h?.finishedAt || 0) }));
+            if (entries.length > state.historyLimit) {
+              entries.sort((a, b) => b.finishedAt - a.finishedAt);
+              const toRemove = entries.slice(state.historyLimit);
+              await Promise.all(toRemove.map((item) => remove(ref(db, `rooms/${state.roomCode}/history/${item.id}`))));
+            }
+          }
+        }
+      } catch (err) {
+        console.error("History save error:", err);
+      }
+    }
+
     function finishGame() {
       clearInterval(state.timerInterval);
       state.finished = true;
@@ -654,6 +726,7 @@
       finishCard.classList.remove("hidden");
       finalSummary.textContent = `צברת ${state.score} נקודות וענית נכון על ${state.correctCount} מתוך ${state.activeQuestions.length} שאלות.`;
       syncPlayerState(true);
+      saveHistoryEntry();
       startRetryCooldownUI();
     }
 
@@ -668,6 +741,8 @@
       state.quizTitle = "טריוויה תחרותית";
       state.timePerQuestion = 25;
       state.retryCooldownMinutes = 0;
+      state.autoResetMinutes = 0;
+      state.historyLimit = 0;
       state.deviceLimit = "multiple";
       state.questionSelectionMode = "random";
       state.resumeMidGame = "resume";
@@ -686,6 +761,12 @@
             if (cfg.timePerQuestion) state.timePerQuestion = cfg.timePerQuestion;
             if (typeof cfg.retryCooldownMinutes === "number" && cfg.retryCooldownMinutes > 0) {
               state.retryCooldownMinutes = cfg.retryCooldownMinutes;
+            }
+            if (typeof cfg.autoResetMinutes === "number" && cfg.autoResetMinutes > 0) {
+              state.autoResetMinutes = cfg.autoResetMinutes;
+            }
+            if (typeof cfg.historyLimit === "number" && cfg.historyLimit > 0) {
+              state.historyLimit = cfg.historyLimit;
             }
             state.deviceLimit = cfg.deviceLimit === "single" ? "single" : "multiple";
             state.questionSelectionMode = cfg.questionSelectionMode === "same" ? "same" : "random";
@@ -764,6 +845,14 @@
             }
           }
 
+          // בדיקת איפוס אוטומטי למשתתף לפי הזמן שהגדיר המנהל
+          if (existingPlayerData && state.autoResetMinutes > 0) {
+            const lastAct = Number(existingPlayerData.updatedAt || existingPlayerData.lastFinishedAt || 0);
+            if (lastAct > 0 && (Date.now() - lastAct) >= state.autoResetMinutes * 60 * 1000) {
+              existingPlayerData = null;
+            }
+          }
+
           // 2. בדיקת זמן המתנה לניסיון חוזר (רק אם המשתתף כבר סיים)
           const cooldownMs = state.retryCooldownMinutes * 60 * 1000;
           if (cooldownMs > 0 && existingPlayerData && existingPlayerData.finished) {
@@ -783,6 +872,7 @@
       }
 
       state.playerId = reusePlayerId || ("p_" + Math.random().toString(36).substring(2, 10));
+      state.lastHandledResetAt = existingPlayerData && existingPlayerData.resetAt ? Number(existingPlayerData.resetAt) : Date.now();
       clearInterval(state.retryTimerInterval);
 
       // פונקציית עזר לבחירת סט שאלות לפי הגדרות המנהל

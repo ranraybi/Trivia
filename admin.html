@@ -116,6 +116,24 @@
           </div>
 
           <div>
+            <label for="admin-auto-reset" class="block text-sm font-medium text-slate-300 mb-1">
+              איפוס אוטומטי למשתתף (בדקות)
+              <span class="text-xs text-slate-400">(0 או ריק = ללא איפוס)</span>
+            </label>
+            <input id="admin-auto-reset" type="number" min="0" max="43200" value="" placeholder="לדוגמה: 60 (0 = אף פעם)"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <div>
+            <label for="admin-history-limit" class="block text-sm font-medium text-slate-300 mb-1">
+              הגבלת רשומות בהיסטוריה
+              <span class="text-xs text-slate-400">(0 או ריק = ללא הגבלה)</span>
+            </label>
+            <input id="admin-history-limit" type="number" min="0" max="5000" value="" placeholder="לדוגמה: 50 (0 = ללא הגבלה)"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <div>
             <label for="admin-device-limit" class="block text-sm font-medium text-slate-300 mb-1">
               משתמשים מאותו מכשיר
             </label>
@@ -345,8 +363,45 @@
           </div>
         </div>
 
+        <!-- לשוניות: מעקב חי / היסטוריית חדר -->
+        <div class="flex items-center gap-2 mb-3">
+          <button id="tab-live-btn" type="button"
+            class="flex-1 py-2 px-3 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs transition cursor-pointer">
+            📊 מעקב חי
+          </button>
+          <button id="tab-history-btn" type="button"
+            class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs transition cursor-pointer">
+            📜 היסטוריה (<span id="admin-history-count">0</span>)
+          </button>
+        </div>
+
+        <!-- תוכן לשונית מעקב חי -->
         <div id="admin-leaderboard-list" class="space-y-3 overflow-y-auto flex-1 pl-1">
           <p class="text-xs text-slate-500 text-center mt-6">אין עדיין משתתפים בחדר זה.</p>
+        </div>
+
+        <!-- תוכן לשונית היסטוריה -->
+        <div id="admin-history-panel" class="hidden flex-1 flex flex-col min-h-0 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/60 p-2.5 rounded-xl border border-slate-700">
+            <div class="flex items-center gap-2 text-xs">
+              <label for="history-display-limit" class="text-slate-300 font-medium">הצג:</label>
+              <select id="history-display-limit"
+                class="px-2 py-1 rounded-lg bg-slate-950 border border-slate-600 text-xs text-white focus:outline-none focus:border-amber-400 cursor-pointer">
+                <option value="0">הכל</option>
+                <option value="10">10 אחרונים</option>
+                <option value="25">25 אחרונים</option>
+                <option value="50">50 אחרונים</option>
+                <option value="100">100 אחרונים</option>
+              </select>
+            </div>
+            <button id="admin-clear-history-btn" type="button"
+              class="px-3 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 font-bold text-xs transition cursor-pointer">
+              🗑️ מחק את כל ההיסטוריה
+            </button>
+          </div>
+          <div id="admin-history-list" class="space-y-2.5 overflow-y-auto flex-1 pl-1">
+            <p class="text-xs text-slate-500 text-center mt-6">אין עדיין רשומות בהיסטוריה של חדר זה.</p>
+          </div>
         </div>
 
         <div class="pt-4 mt-4 border-t border-slate-700 space-y-2">
@@ -463,10 +518,14 @@
 
     let state = {
       unsubscribeAdminRoom: null,
+      unsubscribeAdminHistory: null,
       unsubscribeAllRooms: null,
       allRoomsData: {},
       currentRoomPlayers: {},
+      currentRoomHistory: {},
       selectedPlayerId: null,
+      selectedHistoryId: null,
+      activeLiveTab: "live",
       isPreviewOpen: false,
       availableQuestionsCount: 0,
       selectedQuestions: null
@@ -525,7 +584,7 @@
     openEditRoomBtn.addEventListener("click", () => setRoomEditVisible(true, true));
     closeEditRoomBtn.addEventListener("click", () => setRoomEditVisible(false, true));
     liveBackToHubBtn.addEventListener("click", () => {
-      if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
+      stopListeningAdminRoom();
       setPreviewMode(false);
       adminEditor.classList.add("hidden");
       adminHub.classList.remove("hidden");
@@ -539,7 +598,47 @@
     const adminCountWarning = document.getElementById("admin-count-warning");
     const adminTimeInput = document.getElementById("admin-time");
     const adminRetryCooldownInput = document.getElementById("admin-retry-cooldown");
+    const adminAutoResetInput = document.getElementById("admin-auto-reset");
+    const adminHistoryLimitInput = document.getElementById("admin-history-limit");
     const adminDeviceLimitInput = document.getElementById("admin-device-limit");
+    const tabLiveBtn = document.getElementById("tab-live-btn");
+    const tabHistoryBtn = document.getElementById("tab-history-btn");
+    const adminHistoryCount = document.getElementById("admin-history-count");
+    const adminHistoryPanel = document.getElementById("admin-history-panel");
+    const adminHistoryList = document.getElementById("admin-history-list");
+    const historyDisplayLimit = document.getElementById("history-display-limit");
+    const adminClearHistoryBtn = document.getElementById("admin-clear-history-btn");
+
+    function switchLiveTab(tab) {
+      state.activeLiveTab = tab;
+      if (tab === "history") {
+        adminLeaderboardList.classList.add("hidden");
+        adminHistoryPanel.classList.remove("hidden");
+        tabHistoryBtn.className = "flex-1 py-2 px-3 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs transition cursor-pointer";
+        tabLiveBtn.className = "flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs transition cursor-pointer";
+      } else {
+        adminHistoryPanel.classList.add("hidden");
+        adminLeaderboardList.classList.remove("hidden");
+        tabLiveBtn.className = "flex-1 py-2 px-3 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs transition cursor-pointer";
+        tabHistoryBtn.className = "flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs transition cursor-pointer";
+      }
+    }
+
+    tabLiveBtn.addEventListener("click", () => switchLiveTab("live"));
+    tabHistoryBtn.addEventListener("click", () => switchLiveTab("history"));
+    historyDisplayLimit.addEventListener("change", () => renderHistoryList(state.currentRoomHistory));
+
+    adminClearHistoryBtn.addEventListener("click", async () => {
+      const roomCode = adminDisplayRoom.textContent;
+      if (!db || !roomCode || roomCode === "-") return;
+      if (!confirm(`למחוק את כל ההיסטוריה של חדר ${roomCode}? פעולה זו אינה הפיכה.`)) return;
+      try {
+        await remove(ref(db, `rooms/${roomCode}/history`));
+        if (state.selectedHistoryId) closePlayerModal();
+      } catch (err) {
+        alert("שגיאה במחיקת ההיסטוריה: " + err.message);
+      }
+    });
     const adminQuestionModeInput = document.getElementById("admin-question-mode");
     const adminMidgameModeInput = document.getElementById("admin-midgame-mode");
     const adminPlayagainModeInput = document.getElementById("admin-playagain-mode");
@@ -1056,12 +1155,13 @@
     const modalResetPlayerBtn = document.getElementById("modal-reset-player-btn");
     const modalDeletePlayerBtn = document.getElementById("modal-delete-player-btn");
 
-    async function resetSinglePlayer(playerId) {
+    async function resetSinglePlayer(playerId, skipConfirm = false) {
       const roomCode = adminDisplayRoom.textContent;
       const p = state.currentRoomPlayers[playerId];
       if (!db || !roomCode || roomCode === "-" || !p) return;
-      if (!confirm(`לאפס את הניקוד, ההיסטוריה וזמן ההמתנה של "${p.name || "המשתתף"}"?`)) return;
+      if (!skipConfirm && !confirm(`לאפס את "${p.name || "המשתתף"}" ולהחזיר אותו לשאלה הראשונה?`)) return;
 
+      const now = Date.now();
       try {
         await set(ref(db, `rooms/${roomCode}/players/${playerId}`), {
           deviceId: p.deviceId || null,
@@ -1073,12 +1173,28 @@
           correctCount: 0,
           wrongCount: 0,
           answersHistory: [],
+          activeQuestions: null,
           finished: false,
           lastFinishedAt: null,
-          updatedAt: Date.now()
+          resetAt: now,
+          updatedAt: now
         });
       } catch (err) {
-        alert("שגיאה באיפוס המשתתף: " + err.message);
+        if (!skipConfirm) alert("שגיאה באיפוס המשתתף: " + err.message);
+      }
+    }
+
+    async function deleteHistoryEntry(entryId) {
+      const roomCode = adminDisplayRoom.textContent;
+      const item = state.currentRoomHistory[entryId];
+      if (!db || !roomCode || roomCode === "-" || !item) return;
+      if (!confirm(`למחוק את רשומת ההיסטוריה של "${item.name || "המשתתף"}"?`)) return;
+
+      try {
+        await remove(ref(db, `rooms/${roomCode}/history/${entryId}`));
+        if (state.selectedHistoryId === entryId) closePlayerModal();
+      } catch (err) {
+        alert("שגיאה במחיקת הרשומה: " + err.message);
       }
     }
 
@@ -1100,12 +1216,154 @@
       if (state.selectedPlayerId) resetSinglePlayer(state.selectedPlayerId);
     });
     modalDeletePlayerBtn.addEventListener("click", () => {
-      if (state.selectedPlayerId) deleteSinglePlayer(state.selectedPlayerId);
+      if (state.selectedPlayerId) {
+        deleteSinglePlayer(state.selectedPlayerId);
+      } else if (state.selectedHistoryId) {
+        deleteHistoryEntry(state.selectedHistoryId);
+      }
     });
 
     function closePlayerModal() {
       state.selectedPlayerId = null;
+      state.selectedHistoryId = null;
       playerDetailsModal.classList.add("hidden");
+    }
+
+    function formatDateTimeHe(ts) {
+      if (!ts) return "-";
+      const d = new Date(Number(ts));
+      return d.toLocaleString("he-IL", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    function openHistoryDetails(entryId) {
+      const item = state.currentRoomHistory[entryId];
+      if (!item) {
+        closePlayerModal();
+        return;
+      }
+      state.selectedPlayerId = null;
+      state.selectedHistoryId = entryId;
+
+      const history = Array.isArray(item.answersHistory) ? item.answersHistory : [];
+      const total = item.totalQuestions || history.length || 1;
+      const correctCount = item.correctCount || 0;
+      const wrongCount = typeof item.wrongCount === "number" ? item.wrongCount : Math.max(0, total - correctCount);
+
+      modalPlayerName.textContent = item.name || "משתתף";
+      modalPlayerStatus.textContent = `📜 רשומת היסטוריה • הושלם ב-${formatDateTimeHe(item.finishedAt)}`;
+
+      modalStatAnswered.textContent = `${history.length} / ${total}`;
+      modalStatCorrect.textContent = String(correctCount);
+      modalStatWrong.textContent = String(wrongCount);
+      modalStatScore.textContent = `${item.score || 0} נק'`;
+
+      modalResetPlayerBtn.classList.add("hidden");
+      modalDeletePlayerBtn.textContent = "🗑️ מחק רשומה מההיסטוריה";
+
+      modalAnswersList.innerHTML = "";
+      if (history.length === 0) {
+        modalAnswersList.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">אין פירוט שאלות לרשומה זו.</p>`;
+      } else {
+        history.forEach((ans, idx) => {
+          const isCorrect = Boolean(ans.isCorrect);
+          const timedOut = Boolean(ans.timedOut);
+          const statusBadge = isCorrect
+            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">✅ נכון</span>`
+            : timedOut
+              ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">⏱️ נגמר הזמן</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold">❌ שגוי</span>`;
+
+          const card = document.createElement("div");
+          card.className = `p-3.5 rounded-xl border space-y-2 ${
+            isCorrect
+              ? "bg-emerald-950/20 border-emerald-500/30"
+              : timedOut
+                ? "bg-amber-950/20 border-amber-500/30"
+                : "bg-rose-950/20 border-rose-500/30"
+          }`;
+
+          const timeLabel = typeof ans.timeSpent === "number" ? `${ans.timeSpent} שנ'` : "-";
+          const ptsLabel = ans.points > 0 ? `+${ans.points} נק'` : "0 נק'";
+
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-200">שאלה ${ans.questionNumber || idx + 1}</span>
+                ${ans.topic ? `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${escapeHtml(ans.topic)}</span>` : ""}
+                ${statusBadge}
+              </div>
+              <div class="flex items-center gap-3 font-mono text-[11px]">
+                <span class="text-slate-300">⏱️ ${timeLabel}</span>
+                <span class="font-bold ${ans.points > 0 ? "text-amber-400" : "text-slate-400"}">${ptsLabel}</span>
+              </div>
+            </div>
+            <p class="text-sm font-bold text-white leading-snug">${escapeHtml(ans.question || "")}</p>
+            <div class="text-xs space-y-1">
+              <p class="${isCorrect ? "text-emerald-300" : "text-rose-300"}">
+                <span class="text-slate-400">תשובת המשתתף:</span> ${escapeHtml(ans.selectedAnswer || "")}
+              </p>
+              ${!isCorrect && ans.correctAnswer ? `
+                <p class="text-emerald-300">
+                  <span class="text-slate-400">התשובה הנכונה:</span> ${escapeHtml(ans.correctAnswer)}
+                </p>
+              ` : ""}
+            </div>
+          `;
+          modalAnswersList.appendChild(card);
+        });
+      }
+
+      playerDetailsModal.classList.remove("hidden");
+    }
+
+    function renderHistoryList(historyObj) {
+      state.currentRoomHistory = historyObj || {};
+      const entries = Object.entries(state.currentRoomHistory).map(([id, h]) => ({ id, ...h }));
+      entries.sort((a, b) => Number(b.finishedAt || 0) - Number(a.finishedAt || 0));
+
+      adminHistoryCount.textContent = String(entries.length);
+      adminHistoryList.innerHTML = "";
+
+      if (entries.length === 0) {
+        adminHistoryList.innerHTML = `<p class="text-xs text-slate-500 text-center mt-6">אין עדיין רשומות בהיסטוריה של חדר זה.</p>`;
+        if (state.selectedHistoryId) closePlayerModal();
+        return;
+      }
+
+      const limitVal = parseInt(historyDisplayLimit.value, 10) || 0;
+      const visibleEntries = limitVal > 0 ? entries.slice(0, limitVal) : entries;
+
+      visibleEntries.forEach((h) => {
+        const total = h.totalQuestions || 1;
+        const card = document.createElement("div");
+        card.className = "w-full text-right p-3 rounded-xl border bg-slate-900/70 hover:bg-slate-700/70 border-slate-700 hover:border-amber-400/60 transition cursor-pointer";
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-bold text-sm text-slate-100 truncate">${escapeHtml(h.name || "משתתף")}</span>
+            <span class="font-black text-amber-400 text-sm whitespace-nowrap">${h.score || 0} נק'</span>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>✅ ${h.correctCount || 0}/${total} נכונות • 🕒 ${formatDateTimeHe(h.finishedAt)}</span>
+            <button type="button" data-action="delete-history"
+              class="px-2 py-0.5 rounded-md bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 font-bold transition cursor-pointer"
+              title="מחק רשומה זו">🗑️ מחק</button>
+          </div>
+        `;
+        card.onclick = () => openHistoryDetails(h.id);
+        card.querySelector('[data-action="delete-history"]').addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteHistoryEntry(h.id);
+        });
+        adminHistoryList.appendChild(card);
+      });
+
+      if (state.selectedHistoryId && !state.currentRoomHistory[state.selectedHistoryId]) {
+        closePlayerModal();
+      }
     }
 
     closePlayerModalBtn.addEventListener("click", closePlayerModal);
@@ -1125,6 +1383,9 @@
         return;
       }
       state.selectedPlayerId = playerId;
+      state.selectedHistoryId = null;
+      modalResetPlayerBtn.classList.remove("hidden");
+      modalDeletePlayerBtn.textContent = "🗑️ מחק משתתף זה";
 
       const history = Array.isArray(p.answersHistory) ? p.answersHistory : [];
       const total = p.totalQuestions || 1;
@@ -1199,8 +1460,27 @@
       playerDetailsModal.classList.remove("hidden");
     }
 
+    function checkAutoResetPlayers(roomCode, playersObj) {
+      if (!db || !roomCode || roomCode === "-") return;
+      const cfg = state.allRoomsData[roomCode]?.config || {};
+      const autoResetMin = Number(cfg.autoResetMinutes || 0);
+      if (autoResetMin <= 0) return;
+
+      const limitMs = autoResetMin * 60 * 1000;
+      const now = Date.now();
+      Object.entries(playersObj || {}).forEach(([id, p]) => {
+        if (!p) return;
+        const hasProgress = Boolean(p.finished || (p.score || 0) > 0 || (p.answeredCount || 0) > 0 || (p.currentQuestion || 0) > 0);
+        const lastActivity = Number(p.updatedAt || p.lastFinishedAt || 0);
+        if (hasProgress && lastActivity > 0 && (now - lastActivity) >= limitMs) {
+          resetSinglePlayer(id, true);
+        }
+      });
+    }
+
     function renderLeaderboard(playersObj) {
       state.currentRoomPlayers = playersObj || {};
+      checkAutoResetPlayers(adminDisplayRoom.textContent, state.currentRoomPlayers);
       const players = Object.entries(state.currentRoomPlayers).map(([id, p]) => ({ id, ...p }));
       players.sort((a, b) => Number(b.score || 0) - Number(a.score || 0) || Number(b.currentQuestion || 0) - Number(a.currentQuestion || 0));
 
@@ -1378,7 +1658,10 @@
       adminCountInput.value = cfg.questionCount || (cfg.questions ? cfg.questions.length : 12);
       adminTimeInput.value = cfg.timePerQuestion || 25;
       adminRetryCooldownInput.value = typeof cfg.retryCooldownMinutes === "number" ? cfg.retryCooldownMinutes : "";
+      adminAutoResetInput.value = typeof cfg.autoResetMinutes === "number" ? cfg.autoResetMinutes : "";
+      adminHistoryLimitInput.value = typeof cfg.historyLimit === "number" ? cfg.historyLimit : "";
       adminDeviceLimitInput.value = cfg.deviceLimit === "single" ? "single" : "multiple";
+      switchLiveTab("live");
       adminQuestionModeInput.value = cfg.questionSelectionMode === "random" ? "random" : "same";
       adminMidgameModeInput.value = cfg.resumeMidGame === "new" ? "new" : "resume";
       adminPlayagainModeInput.value = cfg.playAgainMode === "same" ? "same" : "new";
@@ -1408,14 +1691,18 @@
     }
 
     document.getElementById("new-room-btn").addEventListener("click", () => {
-      if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
+      stopListeningAdminRoom();
       adminModeBadge.textContent = "חדר חדש";
       adminRoomInput.value = "";
       adminTitleInput.value = "";
       adminCountInput.value = "";
       adminTimeInput.value = "";
       adminRetryCooldownInput.value = "";
+      adminAutoResetInput.value = "";
+      adminHistoryLimitInput.value = "";
       adminDeviceLimitInput.value = "multiple";
+      switchLiveTab("live");
+      renderHistoryList({});
       adminQuestionModeInput.value = "same";
       adminMidgameModeInput.value = "resume";
       adminPlayagainModeInput.value = "new";
@@ -1445,7 +1732,7 @@
     });
 
     document.getElementById("back-to-hub-btn").addEventListener("click", () => {
-      if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
+      stopListeningAdminRoom();
       setPreviewMode(false);
       adminEditor.classList.add("hidden");
       adminHub.classList.remove("hidden");
@@ -1469,13 +1756,28 @@
       jsonUploadStatus.classList.remove("hidden");
     });
 
+    function stopListeningAdminRoom() {
+      if (state.unsubscribeAdminRoom) {
+        state.unsubscribeAdminRoom();
+        state.unsubscribeAdminRoom = null;
+      }
+      if (state.unsubscribeAdminHistory) {
+        state.unsubscribeAdminHistory();
+        state.unsubscribeAdminHistory = null;
+      }
+    }
+
     function listenAdminRoom(roomCode) {
       if (!db || !roomCode) return;
-      if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
+      stopListeningAdminRoom();
       adminDisplayRoom.textContent = roomCode;
       const roomRef = ref(db, `rooms/${roomCode}/players`);
       state.unsubscribeAdminRoom = onValue(roomRef, (snapshot) => {
         renderLeaderboard(snapshot.val());
+      });
+      const historyRef = ref(db, `rooms/${roomCode}/history`);
+      state.unsubscribeAdminHistory = onValue(historyRef, (snapshot) => {
+        renderHistoryList(snapshot.val());
       });
     }
 
@@ -1487,6 +1789,8 @@
       const questionCount = Math.max(1, parseInt(adminCountInput.value, 10) || 10);
       const timePerQuestion = Math.max(5, parseInt(adminTimeInput.value, 10) || 25);
       const retryCooldownMinutes = Math.max(0, parseInt(adminRetryCooldownInput.value, 10) || 0);
+      const autoResetMinutes = Math.max(0, parseInt(adminAutoResetInput.value, 10) || 0);
+      const historyLimit = Math.max(0, parseInt(adminHistoryLimitInput.value, 10) || 0);
       const deviceLimit = adminDeviceLimitInput.value === "single" ? "single" : "multiple";
       const questionSelectionMode = adminQuestionModeInput.value === "random" ? "random" : "same";
       const resumeMidGame = adminMidgameModeInput.value === "new" ? "new" : "resume";
@@ -1523,6 +1827,8 @@
           questionCount: finalCount,
           timePerQuestion,
           retryCooldownMinutes,
+          autoResetMinutes,
+          historyLimit,
           deviceLimit,
           questionSelectionMode,
           resumeMidGame,
@@ -1593,7 +1899,7 @@
       if (!confirm(`למחוק לגמרי את החדר ${roomCode} כולל ההגדרות והשאלות שלו?`)) return;
       if (db) {
         await remove(ref(db, `rooms/${roomCode}`));
-        if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
+        stopListeningAdminRoom();
         setPreviewMode(false);
         adminEditor.classList.add("hidden");
         adminHub.classList.remove("hidden");

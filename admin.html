@@ -78,21 +78,25 @@
           <div>
             <label class="block text-sm font-medium text-slate-300 mb-1">קוד חדר (באנגלית/מספרים)</label>
             <div class="flex gap-2">
-              <input id="admin-room" type="text" value=""
+              <input id="admin-room" type="text" value="" placeholder="לדוגמה: QUIZ1234"
                 class="flex-1 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white uppercase font-mono focus:outline-none focus:border-amber-400" />
               <button id="gen-room-btn" type="button" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold cursor-pointer" title="צור קוד אקראי">🎲 אקראי</button>
             </div>
           </div>
 
           <div>
-            <label class="block text-sm font-medium text-slate-300 mb-1">כמות שאלות במשחק</label>
-            <input id="admin-count" type="number" min="1" max="100" value="12"
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label for="admin-count" class="text-sm font-medium text-slate-300">כמות שאלות במשחק</label>
+              <span id="admin-max-count-badge" class="text-xs text-slate-400">(אין שאלות במאגר)</span>
+            </div>
+            <input id="admin-count" type="number" min="1" max="100" value="" placeholder="לדוגמה: 15"
               class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
+            <p id="admin-count-warning" class="text-[11px] text-amber-400 mt-1 hidden"></p>
           </div>
 
           <div>
             <label class="block text-sm font-medium text-slate-300 mb-1">זמן לכל שאלה (בשניות)</label>
-            <input id="admin-time" type="number" min="5" max="180" value="25"
+            <input id="admin-time" type="number" min="5" max="180" value="" placeholder="לדוגמה: 25"
               class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
           </div>
 
@@ -116,8 +120,15 @@
             <label class="block text-xs font-medium text-slate-300 mb-1">
               מפתח Gemini API (נשמר מקומית בדפדפן שלך בלבד)
             </label>
-            <input id="ai-api-key" type="password" dir="ltr" placeholder="AIzaSy..."
-              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-xs text-white font-mono focus:outline-none focus:border-indigo-400" />
+            <div class="flex gap-2">
+              <input id="ai-api-key" type="password" dir="ltr" placeholder="AIzaSy..."
+                class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-xs text-white font-mono focus:outline-none focus:border-indigo-400" />
+              <button id="ai-clear-key-btn" type="button"
+                class="px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-300 font-bold text-xs transition cursor-pointer whitespace-nowrap"
+                title="מחק את מפתח ה-API מהדפדפן">
+                🗑️ מחק מפתח
+              </button>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -130,7 +141,7 @@
 
             <div>
               <label class="block text-xs font-medium text-slate-300 mb-1">כמה שאלות לייצר?</label>
-              <input id="ai-q-count" type="number" min="3" max="40" value="12"
+              <input id="ai-q-count" type="number" min="3" max="40" value="" placeholder="לדוגמה: 12"
                 class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-sm text-white focus:outline-none focus:border-indigo-400" />
             </div>
           </div>
@@ -294,7 +305,8 @@
       unsubscribeAdminRoom: null,
       unsubscribeAllRooms: null,
       allRoomsData: {},
-      isPreviewOpen: false
+      isPreviewOpen: false,
+      availableQuestionsCount: 0
     };
 
     // אלמנטים
@@ -305,6 +317,8 @@
     const adminTitleInput = document.getElementById("admin-title");
     const adminRoomInput = document.getElementById("admin-room");
     const adminCountInput = document.getElementById("admin-count");
+    const adminMaxCountBadge = document.getElementById("admin-max-count-badge");
+    const adminCountWarning = document.getElementById("admin-count-warning");
     const adminTimeInput = document.getElementById("admin-time");
     const adminPasswordInput = document.getElementById("admin-password");
     const adminQuestionsInput = document.getElementById("admin-questions");
@@ -355,6 +369,56 @@
       if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
       return (bytes / (1024 * 1024)).toFixed(2) + " MB";
     }
+
+    // =========================================================================
+    // עדכון אוטומטי של כמות השאלות המקסימלית לפי מאגר ה-JSON הקיים
+    // =========================================================================
+    function updateQuestionCountLimits(autoSetMax = false) {
+      adminCountWarning.classList.add("hidden");
+      try {
+        const parsed = JSON.parse(adminQuestionsInput.value);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const total = parsed.length;
+          state.availableQuestionsCount = total;
+          adminCountInput.max = total;
+          adminMaxCountBadge.textContent = `(מתוך ${total} שאלות במאגר)`;
+          adminMaxCountBadge.className = "text-xs text-emerald-400 font-bold";
+
+          const currentVal = parseInt(adminCountInput.value, 10);
+          if (autoSetMax || isNaN(currentVal) || currentVal < 1) {
+            adminCountInput.value = total;
+          } else if (currentVal > total) {
+            adminCountInput.value = total;
+          }
+          return;
+        }
+      } catch (e) {
+        // JSON עדיין לא תקין או ריק
+      }
+
+      state.availableQuestionsCount = 0;
+      adminCountInput.max = 100;
+      adminMaxCountBadge.textContent = "(אין שאלות במאגר)";
+      adminMaxCountBadge.className = "text-xs text-slate-400";
+    }
+
+    // הגבלה בזמן הקלדה בתיבת "כמות שאלות במשחק" שלא תחרוג מהמקסימום
+    adminCountInput.addEventListener("input", () => {
+      const max = state.availableQuestionsCount;
+      const val = parseInt(adminCountInput.value, 10);
+      if (max > 0 && !isNaN(val) && val > max) {
+        adminCountInput.value = max;
+        adminCountWarning.textContent = `הוגבל אוטומטית למקסימום הקיים במאגר (${max} שאלות).`;
+        adminCountWarning.classList.remove("hidden");
+      } else {
+        adminCountWarning.classList.add("hidden");
+      }
+    });
+
+    // עדכון חי גם כשעורכים או מדביקים JSON ידנית בתיבה
+    adminQuestionsInput.addEventListener("input", () => {
+      updateQuestionCountLimits(false);
+    });
 
     // =========================================================================
     // תצוגה מקדימה מסודרת של השאלות
@@ -473,7 +537,7 @@
         }
 
         adminQuestionsInput.value = JSON.stringify(parsed, null, 2);
-        adminCountInput.value = parsed.length;
+        updateQuestionCountLimits(true);
         if (state.isPreviewOpen) setPreviewMode(true);
 
         jsonUploadStatus.className = "text-xs text-emerald-400 font-bold";
@@ -486,7 +550,8 @@
       }
     });
 
-    // שמירה וטעינה של מפתח API מקומית בדפדפן
+    // שמירה, טעינה ומחיקה של מפתח API מקומית בדפדפן
+    const aiClearKeyBtn = document.getElementById("ai-clear-key-btn");
     const savedApiKey = localStorage.getItem("trivia_gemini_api_key") || "";
     if (savedApiKey) {
       aiApiKeyInput.value = savedApiKey;
@@ -494,8 +559,29 @@
     }
     aiApiKeyInput.addEventListener("input", () => {
       const val = aiApiKeyInput.value.trim();
-      localStorage.setItem("trivia_gemini_api_key", val);
-      aiKeyStatus.textContent = val ? "מפתח שמור בדפדפן ✅" : "";
+      if (val) {
+        localStorage.setItem("trivia_gemini_api_key", val);
+        aiKeyStatus.textContent = "מפתח שמור בדפדפן ✅";
+        aiKeyStatus.className = "text-[11px] text-emerald-400";
+      } else {
+        localStorage.removeItem("trivia_gemini_api_key");
+        aiKeyStatus.textContent = "";
+      }
+    });
+    aiClearKeyBtn.addEventListener("click", () => {
+      if (!aiApiKeyInput.value.trim() && !localStorage.getItem("trivia_gemini_api_key")) {
+        return;
+      }
+      localStorage.removeItem("trivia_gemini_api_key");
+      aiApiKeyInput.value = "";
+      aiKeyStatus.textContent = "המפתח נמחק מהדפדפן 🗑️";
+      aiKeyStatus.className = "text-[11px] text-rose-400 font-bold";
+      setTimeout(() => {
+        if (!aiApiKeyInput.value.trim()) {
+          aiKeyStatus.textContent = "";
+          aiKeyStatus.className = "text-[11px] text-slate-400";
+        }
+      }, 3000);
     });
 
     function renderSelectedFiles() {
@@ -642,7 +728,7 @@
         if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("התשובה לא הכילה מערך שאלות תקין");
 
         adminQuestionsInput.value = JSON.stringify(parsed, null, 2);
-        adminCountInput.value = parsed.length;
+        updateQuestionCountLimits(true);
         jsonUploadStatus.classList.add("hidden");
         if (state.isPreviewOpen) setPreviewMode(true);
 
@@ -762,6 +848,7 @@
         ? JSON.stringify(cfg.questions, null, 2)
         : (DEFAULT_QUESTIONS.length ? JSON.stringify(DEFAULT_QUESTIONS, null, 2) : "");
 
+      updateQuestionCountLimits(false);
       setPreviewMode(false);
       selectedAiFiles = [];
       renderSelectedFiles();
@@ -777,26 +864,31 @@
     }
 
     document.getElementById("new-room-btn").addEventListener("click", () => {
-      const code = "QUIZ" + Math.random().toString(36).substring(2, 6).toUpperCase();
+      if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
       adminModeBadge.textContent = "חדר חדש";
-      adminRoomInput.value = code;
-      adminTitleInput.value = "חידון חדש";
-      adminCountInput.value = DEFAULT_QUESTIONS.length || 12;
-      adminTimeInput.value = 25;
+      adminRoomInput.value = "";
+      adminTitleInput.value = "";
+      adminCountInput.value = "";
+      adminTimeInput.value = "";
       adminPasswordInput.value = "";
-      adminQuestionsInput.value = DEFAULT_QUESTIONS.length ? JSON.stringify(DEFAULT_QUESTIONS, null, 2) : "";
+      adminQuestionsInput.value = "";
+      aiQCountInput.value = "";
+      aiFileInput.value = "";
+      aiTextInput.value = "";
+      updateQuestionCountLimits(false);
       setPreviewMode(false);
       selectedAiFiles = [];
       renderSelectedFiles();
-      aiFileInput.value = "";
-      aiTextInput.value = "";
       aiStatusMsg.classList.add("hidden");
       jsonUploadStatus.classList.add("hidden");
       shareBox.classList.add("hidden");
 
+      adminDisplayRoom.textContent = "-";
+      adminPlayersCount.textContent = "0 משתתפים";
+      adminLeaderboardList.innerHTML = `<p class="text-xs text-slate-500 text-center mt-6">שמור את החדר כדי לעקוב אחרי משתתפים בזמן אמת.</p>`;
+
       adminHub.classList.add("hidden");
       adminEditor.classList.remove("hidden");
-      listenAdminRoom(code);
     });
 
     document.getElementById("back-to-hub-btn").addEventListener("click", () => {
@@ -814,10 +906,10 @@
     document.getElementById("load-default-q-btn").addEventListener("click", async () => {
       await loadExternalQuestions();
       if (DEFAULT_QUESTIONS.length === 0) {
-        return alert("לא נמצא קובץ questions.json. תוכל להשתמש במחולל ה-AI למעלה, להעלות קובץ JSON מהמחשב, או להעלות את questions.json ל-GitHub.");
+        return alert("קובץ questions.json ריק או לא נמצא. תוכל להשתמש במחולל ה-AI למעלה או להעלות קובץ JSON מהמחשב.");
       }
       adminQuestionsInput.value = JSON.stringify(DEFAULT_QUESTIONS, null, 2);
-      adminCountInput.value = DEFAULT_QUESTIONS.length;
+      updateQuestionCountLimits(true);
       if (state.isPreviewOpen) setPreviewMode(true);
       jsonUploadStatus.className = "text-xs text-amber-300 font-bold";
       jsonUploadStatus.textContent = `✅ נטענו ${DEFAULT_QUESTIONS.length} שאלות מקובץ questions.json.`;
@@ -856,9 +948,12 @@
       }
 
       try {
+        const finalCount = Math.min(questionCount, parsedQuestions.length);
+        adminCountInput.value = finalCount;
+
         await set(ref(db, `rooms/${roomCode}/config`), {
           title,
-          questionCount: Math.min(questionCount, parsedQuestions.length),
+          questionCount: finalCount,
           timePerQuestion,
           adminPassword,
           questions: parsedQuestions,

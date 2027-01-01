@@ -222,13 +222,13 @@
     const ADMIN_PIN = "";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyDmrJF0-IVBLYmTag4V4G6-auS_hQbdn14",
-      authDomain: "historytrivia-638b2.firebaseapp.com",
-      databaseURL: "https://historytrivia-638b2-default-rtdb.firebaseio.com",
-      projectId: "historytrivia-638b2",
-      storageBucket: "historytrivia-638b2.firebasestorage.app",
-      messagingSenderId: "152374518589",
-      appId: "1:152374518589:web:e33ce55e484625273b5b54"
+      apiKey: "AIzaSyDCX4lntOHqAaBugUiDlul4m0pOoUSufrI",
+      authDomain: "trivia-34a1d.firebaseapp.com",
+      databaseURL: "https://trivia-34a1d-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "trivia-34a1d",
+      storageBucket: "trivia-34a1d.firebasestorage.app",
+      messagingSenderId: "446051782784",
+      appId: "1:446051782784:web:e8b53ab1a932bd0d5e9665"
     };
 
     const badge = document.getElementById("connection-badge");
@@ -501,8 +501,8 @@
     if (urlRoom) {
       const cleanRoom = urlRoom.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       roomCodeInput.value = cleanRoom;
-      roomCodeWrapper.classList.add("hidden"); // מסתיר את שדה קוד החדר
-      openAdminBtn.classList.add("hidden");    // מסתיר את כפתור המנהל מהמשתתפים
+      roomCodeWrapper.classList.add("hidden");
+      openAdminBtn.classList.add("hidden");
       loadRoomPreview(cleanRoom);
     }
 
@@ -879,3 +879,4 @@
   </script>
 </body>
 </html>
+```[cite: 1, 2, 3, 4]

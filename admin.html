@@ -56,16 +56,22 @@
     <section id="admin-editor" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
 
       <!-- הגדרות חידון ויצירת קישור -->
-      <div class="lg:col-span-2 bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-5">
+      <div id="admin-settings-panel" class="lg:col-span-2 bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
           <div class="flex items-center gap-2">
             <h3 class="text-xl font-black text-amber-400">הגדרות חדר</h3>
             <span id="admin-mode-badge" class="text-xs px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 font-bold">חדר חדש</span>
           </div>
-          <button id="back-to-hub-btn" type="button"
-            class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 transition cursor-pointer">
-            ← חזרה לרשימת החדרים
-          </button>
+          <div class="flex items-center gap-2">
+            <button id="close-edit-room-btn" type="button"
+              class="hidden text-xs font-bold px-3 py-1.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/40 text-indigo-200 transition cursor-pointer">
+              ✕ סגור עריכה
+            </button>
+            <button id="back-to-hub-btn" type="button"
+              class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 transition cursor-pointer">
+              ← חזרה לרשימת החדרים
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -231,13 +237,29 @@
       </div>
 
       <!-- מעקב חי ושליטה על החדר הנבחר -->
-      <aside class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl flex flex-col max-h-[85vh]">
-        <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+      <aside id="admin-live-panel" class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl flex flex-col max-h-[85vh]">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700 pb-3 mb-4">
           <div>
-            <h3 class="font-bold text-lg text-amber-400">מעקב חי</h3>
-            <p class="text-xs text-slate-400">חדר: <span id="admin-display-room" class="font-mono text-slate-200">-</span></p>
+            <div class="flex items-center gap-2">
+              <h3 class="font-bold text-lg text-amber-400">מעקב חי</h3>
+              <span id="admin-players-count" class="text-xs bg-slate-700 px-2.5 py-1 rounded-full font-bold">0 משתתפים</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">
+              <span id="live-room-title" class="text-slate-200 font-bold"></span>
+              <span class="mx-1">•</span>
+              חדר: <span id="admin-display-room" class="font-mono text-amber-300">-</span>
+            </p>
           </div>
-          <span id="admin-players-count" class="text-xs bg-slate-700 px-2.5 py-1 rounded-full font-bold">0 משתתפים</span>
+          <div id="live-only-actions" class="hidden flex flex-wrap items-center gap-2">
+            <button id="open-edit-room-btn" type="button"
+              class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition cursor-pointer">
+              ✏️ עריכת חדר
+            </button>
+            <button id="live-back-to-hub-btn" type="button"
+              class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs transition cursor-pointer">
+              ← חזרה לרשימת החדרים
+            </button>
+          </div>
         </div>
 
         <div id="admin-leaderboard-list" class="space-y-3 overflow-y-auto flex-1 pl-1">
@@ -357,6 +379,40 @@
     // אלמנטים
     const adminHub = document.getElementById("admin-hub");
     const adminEditor = document.getElementById("admin-editor");
+    const adminSettingsPanel = document.getElementById("admin-settings-panel");
+    const adminLivePanel = document.getElementById("admin-live-panel");
+    const liveOnlyActions = document.getElementById("live-only-actions");
+    const liveRoomTitle = document.getElementById("live-room-title");
+    const openEditRoomBtn = document.getElementById("open-edit-room-btn");
+    const closeEditRoomBtn = document.getElementById("close-edit-room-btn");
+    const liveBackToHubBtn = document.getElementById("live-back-to-hub-btn");
+
+    function setRoomEditVisible(showEdit, isExistingRoom = true) {
+      if (showEdit) {
+        adminSettingsPanel.classList.remove("hidden");
+        adminLivePanel.classList.remove("lg:col-span-3");
+        liveOnlyActions.classList.add("hidden");
+        if (isExistingRoom) {
+          closeEditRoomBtn.classList.remove("hidden");
+        } else {
+          closeEditRoomBtn.classList.add("hidden");
+        }
+      } else {
+        adminSettingsPanel.classList.add("hidden");
+        adminLivePanel.classList.add("lg:col-span-3");
+        liveOnlyActions.classList.remove("hidden");
+        closeEditRoomBtn.classList.add("hidden");
+      }
+    }
+
+    openEditRoomBtn.addEventListener("click", () => setRoomEditVisible(true, true));
+    closeEditRoomBtn.addEventListener("click", () => setRoomEditVisible(false, true));
+    liveBackToHubBtn.addEventListener("click", () => {
+      if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
+      setPreviewMode(false);
+      adminEditor.classList.add("hidden");
+      adminHub.classList.remove("hidden");
+    });
     const adminRoomsList = document.getElementById("admin-rooms-list");
     const adminModeBadge = document.getElementById("admin-mode-badge");
     const adminTitleInput = document.getElementById("admin-title");
@@ -899,7 +955,7 @@
     function renderLeaderboard(playersObj) {
       state.currentRoomPlayers = playersObj || {};
       const players = Object.entries(state.currentRoomPlayers).map(([id, p]) => ({ id, ...p }));
-      players.sort((a, b) => b.score - a.score || b.currentQuestion - a.currentQuestion);
+      players.sort((a, b) => Number(b.score || 0) - Number(a.score || 0) || Number(b.currentQuestion || 0) - Number(a.currentQuestion || 0));
 
       adminPlayersCount.textContent = `${players.length} משתתפים`;
       adminLeaderboardList.innerHTML = "";
@@ -1023,6 +1079,9 @@
       shareLinkInput.value = getParticipantShareUrl(code);
       shareBox.classList.remove("hidden");
 
+      liveRoomTitle.textContent = cfg.title || "ללא כותרת";
+      setRoomEditVisible(false, true);
+
       adminHub.classList.add("hidden");
       adminEditor.classList.remove("hidden");
       listenAdminRoom(code);
@@ -1048,9 +1107,11 @@
       jsonUploadStatus.classList.add("hidden");
       shareBox.classList.add("hidden");
 
+      liveRoomTitle.textContent = "חדר חדש";
       adminDisplayRoom.textContent = "-";
       adminPlayersCount.textContent = "0 משתתפים";
       adminLeaderboardList.innerHTML = `<p class="text-xs text-slate-500 text-center mt-6">שמור את החדר כדי לעקוב אחרי משתתפים בזמן אמת.</p>`;
+      setRoomEditVisible(true, false);
 
       adminHub.classList.add("hidden");
       adminEditor.classList.remove("hidden");
@@ -1126,6 +1187,8 @@
         });
 
         adminModeBadge.textContent = "נשמר ✅";
+        liveRoomTitle.textContent = title;
+        closeEditRoomBtn.classList.remove("hidden");
         shareLinkInput.value = getParticipantShareUrl(roomCode);
         shareBox.classList.remove("hidden");
         listenAdminRoom(roomCode);

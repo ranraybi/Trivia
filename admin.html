@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ניהול חידוני טריוויה – עמוד מנהל</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap');
+    body { font-family: 'Heebo', sans-serif; }
+    .progress-transition { transition: width 0.4s ease-in-out; }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- כותרת עליונה -->
+  <header class="bg-slate-800 border-b border-slate-700 py-4 px-6 shadow-md">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl md:text-2xl font-black text-amber-400">
+          ⚙️ מרכז ניהול – טריוויה תחרותית
+        </h1>
+        <p class="text-xs md:text-sm text-slate-400">פתיחת חדרים, יצירת שאלות עם AI ומעקב חי אחרי משתתפים</p>
+      </div>
+      <div id="connection-badge" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-700 text-slate-300">
+        בודק חיבור...
+      </div>
+    </div>
+  </header>
+
+  <!-- תוכן ראשי -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-4 md:p-6 space-y-6">
+
+    <!-- ==================== שלב 1: מסך הבית של החדרים ==================== -->
+    <section id="admin-hub" class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700 pb-4">
+        <div>
+          <h2 class="text-2xl font-black text-amber-400">החדרים שלי</h2>
+          <p class="text-xs text-slate-400">פתח חדר חדש או בחר חדר קיים כדי להיכנס להגדרות ולמעקב החי שלו</p>
+        </div>
+        <button id="new-room-btn" type="button"
+          class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition cursor-pointer">
+          + פתיחת חדר חדש
+        </button>
+      </div>
+
+      <div>
+        <h3 class="text-sm font-bold text-slate-300 mb-3">חדרים קיימים</h3>
+        <div id="admin-rooms-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <p class="text-xs text-slate-500">טוען חדרים...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== שלב 2: עריכת חדר ספציפי + מעקב חי ==================== -->
+    <section id="admin-editor" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- הגדרות חידון ויצירת קישור -->
+      <div class="lg:col-span-2 bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
+          <div class="flex items-center gap-2">
+            <h3 class="text-xl font-black text-amber-400">הגדרות חדר</h3>
+            <span id="admin-mode-badge" class="text-xs px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 font-bold">חדר חדש</span>
+          </div>
+          <button id="back-to-hub-btn" type="button"
+            class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 transition cursor-pointer">
+            ← חזרה לרשימת החדרים
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1">שם החידון</label>
+            <input id="admin-title" type="text" placeholder="לדוגמה: בגרות בהיסטוריה"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1">קוד חדר (באנגלית/מספרים)</label>
+            <div class="flex gap-2">
+              <input id="admin-room" type="text" value=""
+                class="flex-1 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white uppercase font-mono focus:outline-none focus:border-amber-400" />
+              <button id="gen-room-btn" type="button" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold cursor-pointer" title="צור קוד אקראי">🎲 אקראי</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1">כמות שאלות במשחק</label>
+            <input id="admin-count" type="number" min="1" max="100" value="12"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-300 mb-1">זמן לכל שאלה (בשניות)</label>
+            <input id="admin-time" type="number" min="5" max="180" value="25"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-slate-300 mb-1">
+              סיסמת מנהל לחדר זה <span class="text-xs text-slate-400">(אופציונלי – ללא חובה, השאר ריק אם לא נדרשת סיסמה)</span>
+            </label>
+            <input id="admin-password" type="text" placeholder="לדוגמה: 1234 (או השאר ריק)"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <!-- ==================== מחולל שאלות AI (מרובה קבצים) ==================== -->
+        <div class="p-4 rounded-2xl bg-indigo-950/40 border border-indigo-500/40 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-base font-extrabold text-indigo-300">✨ יצירת שאלות אוטומטית מחומר לימוד (AI)</h4>
+            <span id="ai-key-status" class="text-[11px] text-slate-400"></span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">
+              מפתח Gemini API (נשמר מקומית בדפדפן שלך בלבד)
+            </label>
+            <input id="ai-api-key" type="password" dir="ltr" placeholder="AIzaSy..."
+              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-xs text-white font-mono focus:outline-none focus:border-indigo-400" />
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">העלאת קבצים (ניתן לבחור כמה במקביל – PDF, תמונות, טקסט)</label>
+              <input id="ai-file-input" type="file" multiple accept=".pdf,image/*,.txt,.md,.csv"
+                class="w-full text-xs text-slate-300 file:ml-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 cursor-pointer bg-slate-900 rounded-xl border border-slate-600 p-1" />
+              <p class="text-[11px] text-slate-400 mt-1">למצגות PowerPoint או Word – שמור כ-PDF והעלה כאן. עד ~15MB יחד.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">כמה שאלות לייצר?</label>
+              <input id="ai-q-count" type="number" min="3" max="40" value="12"
+                class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-sm text-white focus:outline-none focus:border-indigo-400" />
+            </div>
+          </div>
+
+          <!-- רשימת הקבצים שנבחרו -->
+          <div id="ai-files-wrapper" class="hidden space-y-2">
+            <div class="flex items-center justify-between text-xs text-slate-300">
+              <span id="ai-files-summary" class="font-bold text-indigo-300"></span>
+              <button id="ai-clear-files-btn" type="button" class="text-rose-400 hover:underline cursor-pointer">נקה את כל הקבצים</button>
+            </div>
+            <div id="ai-files-list" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">או הדבק כאן חומר כתוב / סיכום / הנחיות נוספות</label>
+            <textarea id="ai-text-input" rows="3" placeholder="הדבק כאן סיכום, שאלות לדוגמה או הנחיה כמו 'תתמקד בתאריכים ומושגים מרכזיים'..."
+              class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-600 text-xs text-white focus:outline-none focus:border-indigo-400"></textarea>
+          </div>
+
+          <button id="ai-generate-btn" type="button"
+            class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold text-sm transition cursor-pointer">
+            ✨ צור שאלות מהחומר עם AI
+          </button>
+          <p id="ai-status-msg" class="text-xs text-center hidden"></p>
+        </div>
+
+        <!-- עורך שאלות בפורמט JSON -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <label class="text-sm font-medium text-slate-300">מאגר השאלות (ניתן לערוך ידנית או לטעון מקובץ)</label>
+            <button id="load-default-q-btn" type="button" class="text-xs text-amber-400 hover:underline cursor-pointer">טען מקובץ questions.json</button>
+          </div>
+          <textarea id="admin-questions" rows="7" dir="ltr"
+            class="w-full p-3 rounded-xl bg-slate-950 border border-slate-600 text-emerald-300 font-mono text-xs focus:outline-none focus:border-amber-400"></textarea>
+        </div>
+
+        <button id="save-room-btn" type="button"
+          class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-lg transition cursor-pointer">
+          שמור הגדרות וצור קישור למשתתפים
+        </button>
+
+        <!-- תיבת הקישור לשיתוף -->
+        <div id="share-box" class="hidden p-4 rounded-xl bg-emerald-950/50 border border-emerald-500/40 space-y-2">
+          <p class="text-sm font-bold text-emerald-300">✅ קישור ישיר לעמוד המשתתפים (ללא גישה למנהל):</p>
+          <div class="flex gap-2">
+            <input id="share-link-input" type="text" readonly dir="ltr"
+              class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 font-mono" />
+            <button id="copy-link-btn" type="button"
+              class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer">
+              העתק קישור
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- מעקב חי ושליטה על החדר הנבחר -->
+      <aside class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl flex flex-col max-h-[85vh]">
+        <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+          <div>
+            <h3 class="font-bold text-lg text-amber-400">מעקב חי</h3>
+            <p class="text-xs text-slate-400">חדר: <span id="admin-display-room" class="font-mono text-slate-200">-</span></p>
+          </div>
+          <span id="admin-players-count" class="text-xs bg-slate-700 px-2.5 py-1 rounded-full font-bold">0 משתתפים</span>
+        </div>
+
+        <div id="admin-leaderboard-list" class="space-y-3 overflow-y-auto flex-1 pl-1">
+          <p class="text-xs text-slate-500 text-center mt-6">אין עדיין משתתפים בחדר זה.</p>
+        </div>
+
+        <div class="pt-4 mt-4 border-t border-slate-700 space-y-2">
+          <button id="admin-reset-room-btn" type="button"
+            class="w-full py-2.5 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-300 font-bold text-xs transition cursor-pointer">
+            🔄 אפס משתתפים וניקוד בחדר
+          </button>
+          <button id="admin-delete-room-btn" type="button"
+            class="w-full py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 font-bold text-xs transition cursor-pointer">
+            🗑️ מחק חדר זה לגמרי
+          </button>
+        </div>
+      </aside>
+    </section>
+
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDCX4lntOHqAaBugUiDlul4m0pOoUSufrI",
+      authDomain: "trivia-34a1d.firebaseapp.com",
+      databaseURL: "https://trivia-34a1d-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "trivia-34a1d",
+      storageBucket: "trivia-34a1d.firebasestorage.app",
+      messagingSenderId: "446051782784",
+      appId: "1:446051782784:web:e8b53ab1a932bd0d5e9665"
+    };
+
+    const badge = document.getElementById("connection-badge");
+    let db = null;
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getDatabase(app);
+      badge.textContent = "מחובר ל-Firebase (זמן אמת)";
+      badge.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+    } catch (err) {
+      console.error("Firebase init error:", err);
+      badge.textContent = "שגיאה בחיבור ל-Firebase";
+      badge.className = "text-xs font-bold px-3 py-1.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30";
+    }
+
+    // טעינת שאלות מקובץ חיצוני questions.json
+    let DEFAULT_QUESTIONS = [];
+    async function loadExternalQuestions() {
+      try {
+        const res = await fetch("./questions.json?v=" + Date.now());
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data)) DEFAULT_QUESTIONS = data;
+      } catch (err) {
+        // קובץ חיצוני אופציונלי
+      }
+    }
+    await loadExternalQuestions();
+
+    let state = {
+      unsubscribeAdminRoom: null,
+      unsubscribeAllRooms: null,
+      allRoomsData: {}
+    };
+
+    // אלמנטים
+    const adminHub = document.getElementById("admin-hub");
+    const adminEditor = document.getElementById("admin-editor");
+    const adminRoomsList = document.getElementById("admin-rooms-list");
+    const adminModeBadge = document.getElementById("admin-mode-badge");
+    const adminTitleInput = document.getElementById("admin-title");
+    const adminRoomInput = document.getElementById("admin-room");
+    const adminCountInput = document.getElementById("admin-count");
+    const adminTimeInput = document.getElementById("admin-time");
+    const adminPasswordInput = document.getElementById("admin-password");
+    const adminQuestionsInput = document.getElementById("admin-questions");
+    const shareBox = document.getElementById("share-box");
+    const shareLinkInput = document.getElementById("share-link-input");
+    const adminDisplayRoom = document.getElementById("admin-display-room");
+    const adminPlayersCount = document.getElementById("admin-players-count");
+    const adminLeaderboardList = document.getElementById("admin-leaderboard-list");
+
+    // אלמנטי AI וניהול מספר קבצים
+    const aiApiKeyInput = document.getElementById("ai-api-key");
+    const aiKeyStatus = document.getElementById("ai-key-status");
+    const aiFileInput = document.getElementById("ai-file-input");
+    const aiFilesWrapper = document.getElementById("ai-files-wrapper");
+    const aiFilesSummary = document.getElementById("ai-files-summary");
+    const aiFilesList = document.getElementById("ai-files-list");
+    const aiClearFilesBtn = document.getElementById("ai-clear-files-btn");
+    const aiTextInput = document.getElementById("ai-text-input");
+    const aiQCountInput = document.getElementById("ai-q-count");
+    const aiGenerateBtn = document.getElementById("ai-generate-btn");
+    const aiStatusMsg = document.getElementById("ai-status-msg");
+
+    let selectedAiFiles = [];
+    const MAX_TOTAL_BYTES = 15 * 1024 * 1024;
+
+    // יצירת קישור למשתתפים שמפנה תמיד ל-index.html (ולא ל-admin.html)
+    function getParticipantShareUrl(roomCode) {
+      const url = new URL("./index.html", window.location.href);
+      url.searchParams.set("room", roomCode);
+      return url.toString();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      }[m]));
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    // שמירה וטעינה של מפתח API מקומית בדפדפן
+    const savedApiKey = localStorage.getItem("trivia_gemini_api_key") || "";
+    if (savedApiKey) {
+      aiApiKeyInput.value = savedApiKey;
+      aiKeyStatus.textContent = "מפתח שמור בדפדפן ✅";
+    }
+    aiApiKeyInput.addEventListener("input", () => {
+      const val = aiApiKeyInput.value.trim();
+      localStorage.setItem("trivia_gemini_api_key", val);
+      aiKeyStatus.textContent = val ? "מפתח שמור בדפדפן ✅" : "";
+    });
+
+    function renderSelectedFiles() {
+      if (selectedAiFiles.length === 0) {
+        aiFilesWrapper.classList.add("hidden");
+        aiFilesList.innerHTML = "";
+        return;
+      }
+
+      const totalBytes = selectedAiFiles.reduce((sum, f) => sum + f.size, 0);
+      const isOverLimit = totalBytes > MAX_TOTAL_BYTES;
+
+      aiFilesWrapper.classList.remove("hidden");
+      aiFilesSummary.textContent = `נבחרו ${selectedAiFiles.length} קבצים (${formatBytes(totalBytes)}${isOverLimit ? " – חורג מהמגבלה של 15MB!" : ""})`;
+      aiFilesSummary.className = isOverLimit ? "font-bold text-rose-400" : "font-bold text-indigo-300";
+
+      aiFilesList.innerHTML = "";
+      selectedAiFiles.forEach((file, idx) => {
+        const chip = document.createElement("div");
+        chip.className = "flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-900 border border-indigo-500/40 text-xs text-slate-200";
+        chip.innerHTML = `
+          <span class="truncate max-w-[180px]" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span>
+          <span class="text-[10px] text-slate-400">(${formatBytes(file.size)})</span>
+          <button type="button" class="text-rose-400 hover:text-rose-300 font-bold cursor-pointer" title="הסר קובץ">✕</button>
+        `;
+        chip.querySelector("button").onclick = () => {
+          selectedAiFiles.splice(idx, 1);
+          renderSelectedFiles();
+        };
+        aiFilesList.appendChild(chip);
+      });
+    }
+
+    aiFileInput.addEventListener("change", () => {
+      const incoming = Array.from(aiFileInput.files || []);
+      incoming.forEach((file) => {
+        const exists = selectedAiFiles.some((f) => f.name === file.name && f.size === file.size);
+        if (!exists) selectedAiFiles.push(file);
+      });
+      aiFileInput.value = "";
+      renderSelectedFiles();
+    });
+
+    aiClearFilesBtn.addEventListener("click", () => {
+      selectedAiFiles = [];
+      aiFileInput.value = "";
+      renderSelectedFiles();
+    });
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function fileToText(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsText(file);
+      });
+    }
+
+    aiGenerateBtn.addEventListener("click", async () => {
+      const apiKey = aiApiKeyInput.value.trim();
+      const pastedText = aiTextInput.value.trim();
+      const numQuestions = Math.max(3, Math.min(40, parseInt(aiQCountInput.value, 10) || 12));
+
+      if (!apiKey) return alert("יש להדביק מפתח Gemini API תחילה.");
+      if (selectedAiFiles.length === 0 && !pastedText) {
+        return alert("יש להעלות לפחות קובץ אחד (PDF / תמונה / טקסט) או להדביק חומר כתוב.");
+      }
+
+      const totalBytes = selectedAiFiles.reduce((sum, f) => sum + f.size, 0);
+      if (totalBytes > MAX_TOTAL_BYTES) {
+        return alert(`המשקל הכולל של הקבצים (${formatBytes(totalBytes)}) חורג מהמגבלה של 15MB. הסר חלק מהקבצים ונסה שוב.`);
+      }
+
+      aiGenerateBtn.disabled = true;
+      aiGenerateBtn.textContent = `⏳ קורא ${selectedAiFiles.length > 0 ? selectedAiFiles.length + " קבצים " : ""}ומייצר שאלות...`;
+      aiStatusMsg.className = "text-xs text-center text-indigo-300";
+      aiStatusMsg.textContent = "התהליך לוקח בדרך כלל 5–20 שניות בהתאם לכמות החומר...";
+      aiStatusMsg.classList.remove("hidden");
+
+      try {
+        const parts = [];
+        const promptText = `אתה מורה מומחה. צור בדיוק ${numQuestions} שאלות טריוויה אמריקאיות בעברית המבוססות אך ורק על כל החומר המצורף (שעשוי לכלול מספר קבצים שונים – דאג לשלב שאלות מכל הקבצים בצורה מאוזנת).
+החזר אך ורק מערך JSON תקין (ללא טקסט נוסף) במבנה המדויק הבא:
+[
+  {
+    "topic": "שם תת-הנושא בקצרה",
+    "question": "נוסח השאלה בעברית",
+    "options": ["תשובה א", "תשובה ב", "תשובה ג", "תשובה ד"],
+    "correct": 0,
+    "explanation": "הסבר קצר וברור מדוע התשובה נכונה"
+  }
+]
+דאג ש-"correct" יהיה האינדקס (0 עד 3) של התשובה הנכונה במערך "options", ושיהיו תמיד 4 אפשרויות ברורות.`;
+
+        parts.push({ text: promptText });
+
+        if (pastedText) {
+          parts.push({ text: "חומר / הנחיות שהודבקו:\n" + pastedText });
+        }
+
+        for (const file of selectedAiFiles) {
+          if (file.type === "text/plain" || file.name.endsWith(".txt") || file.name.endsWith(".md") || file.name.endsWith(".csv")) {
+            const textContent = await fileToText(file);
+            parts.push({ text: `תוכן הקובץ "${file.name}":\n${textContent}` });
+          } else {
+            const base64Data = await fileToBase64(file);
+            const mimeType = file.type || (file.name.endsWith(".pdf") ? "application/pdf" : "image/jpeg");
+            parts.push({
+              inline_data: {
+                mime_type: mimeType,
+                data: base64Data
+              }
+            });
+          }
+        }
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error?.message || "שגיאה בקריאה ל-Gemini API");
+
+        const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error("לא התקבלה תשובה מהמודל");
+
+        const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+        const parsed = JSON.parse(cleaned);
+        if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("התשובה לא הכילה מערך שאלות תקין");
+
+        adminQuestionsInput.value = JSON.stringify(parsed, null, 2);
+        adminCountInput.value = parsed.length;
+
+        aiStatusMsg.className = "text-xs text-center text-emerald-400 font-bold";
+        aiStatusMsg.textContent = `✅ נוצרו ${parsed.length} שאלות בהצלחה! לחץ למטה על "שמור הגדרות" כדי להפעיל את החדר.`;
+      } catch (err) {
+        console.error("AI generation error:", err);
+        aiStatusMsg.className = "text-xs text-center text-rose-400 font-bold";
+        aiStatusMsg.textContent = "שגיאה ביצירת השאלות: " + err.message;
+      } finally {
+        aiGenerateBtn.disabled = false;
+        aiGenerateBtn.textContent = "✨ צור שאלות מהחומר עם AI";
+      }
+    });
+
+    function renderLeaderboard(playersObj) {
+      const players = Object.entries(playersObj || {}).map(([id, p]) => ({ id, ...p }));
+      players.sort((a, b) => b.score - a.score || b.currentQuestion - a.currentQuestion);
+
+      adminPlayersCount.textContent = `${players.length} משתתפים`;
+      adminLeaderboardList.innerHTML = "";
+
+      if (players.length === 0) {
+        adminLeaderboardList.innerHTML = `<p class="text-xs text-slate-500 text-center mt-6">אין עדיין משתתפים בחדר זה.</p>`;
+        return;
+      }
+
+      players.forEach((p, index) => {
+        const total = p.totalQuestions || 1;
+        const percent = Math.min(100, Math.round((p.currentQuestion / total) * 100));
+        const rankEmoji = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `${index + 1}.`;
+
+        const card = document.createElement("div");
+        card.className = "p-3 rounded-xl border bg-slate-900/70 border-slate-700";
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="flex items-center gap-2 font-bold text-sm truncate">
+              <span>${rankEmoji}</span>
+              <span class="truncate">${escapeHtml(p.name)}</span>
+            </div>
+            <span class="font-black text-amber-400 text-sm">${p.score} נק'</span>
+          </div>
+          <div class="w-full bg-slate-700 h-2 rounded-full overflow-hidden mb-1">
+            <div class="progress-transition h-full ${p.finished ? "bg-emerald-400" : "bg-amber-400"}" style="width: ${percent}%"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>${p.finished ? "סיים! ✅" : `שאלה ${Math.min(p.currentQuestion + 1, total)} מתוך ${total}`}</span>
+            <span>${p.correctCount || 0} נכונות</span>
+          </div>
+        `;
+        adminLeaderboardList.appendChild(card);
+      });
+    }
+
+    function listenAllRooms() {
+      if (!db) return;
+      if (state.unsubscribeAllRooms) state.unsubscribeAllRooms();
+      state.unsubscribeAllRooms = onValue(ref(db, "rooms"), (snapshot) => {
+        state.allRoomsData = snapshot.val() || {};
+        renderAdminRoomsList();
+      });
+    }
+
+    function renderAdminRoomsList() {
+      const entries = Object.entries(state.allRoomsData);
+      adminRoomsList.innerHTML = "";
+
+      if (entries.length === 0) {
+        adminRoomsList.innerHTML = `<p class="text-sm text-slate-400 col-span-full py-6 text-center bg-slate-900/50 rounded-xl border border-slate-700">אין עדיין חדרים קיימים. לחץ על "+ פתיחת חדר חדש" כדי להתחיל.</p>`;
+        return;
+      }
+
+      entries.forEach(([code, roomData]) => {
+        const cfg = roomData.config || {};
+        const pCount = roomData.players ? Object.keys(roomData.players).length : 0;
+        const hasPassword = Boolean(cfg.adminPassword && String(cfg.adminPassword).trim() !== "");
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "text-right p-4 rounded-xl bg-slate-900/80 hover:bg-slate-700/70 border border-slate-700 hover:border-amber-400/60 transition cursor-pointer flex flex-col gap-2";
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 w-full">
+            <span class="font-mono font-bold text-xs text-amber-400">${escapeHtml(code)} ${hasPassword ? "🔒" : ""}</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${pCount} משתתפים</span>
+          </div>
+          <div class="text-base font-bold text-slate-100 truncate w-full">${escapeHtml(cfg.title || "ללא כותרת")}</div>
+          <div class="text-[11px] text-slate-400">${hasPassword ? "מוגן בסיסמה • לחץ לכניסה" : "ללא סיסמה • לחץ לעריכה"}</div>
+        `;
+
+        card.onclick = () => tryOpenExistingRoom(code, roomData);
+        adminRoomsList.appendChild(card);
+      });
+    }
+
+    function tryOpenExistingRoom(code, roomData) {
+      const cfg = roomData.config || {};
+      const requiredPass = cfg.adminPassword ? String(cfg.adminPassword).trim() : "";
+
+      if (requiredPass) {
+        const entered = prompt(`חדר ${code} מוגן בסיסמה.\nהזן את סיסמת המנהל של החדר:`);
+        if (entered === null) return;
+        if (entered.trim() !== requiredPass) {
+          alert("סיסמה שגויה עבור חדר זה.");
+          return;
+        }
+      }
+
+      adminModeBadge.textContent = "עריכת חדר קיים";
+      adminRoomInput.value = code;
+      adminTitleInput.value = cfg.title || "";
+      adminCountInput.value = cfg.questionCount || (cfg.questions ? cfg.questions.length : 12);
+      adminTimeInput.value = cfg.timePerQuestion || 25;
+      adminPasswordInput.value = requiredPass;
+      adminQuestionsInput.value = Array.isArray(cfg.questions) && cfg.questions.length > 0
+        ? JSON.stringify(cfg.questions, null, 2)
+        : (DEFAULT_QUESTIONS.length ? JSON.stringify(DEFAULT_QUESTIONS, null, 2) : "");
+
+      selectedAiFiles = [];
+      renderSelectedFiles();
+      aiStatusMsg.classList.add("hidden");
+
+      shareLinkInput.value = getParticipantShareUrl(code);
+      shareBox.classList.remove("hidden");
+
+      adminHub.classList.add("hidden");
+      adminEditor.classList.remove("hidden");
+      listenAdminRoom(code);
+    }
+
+    document.getElementById("new-room-btn").addEventListener("click", () => {
+      const code = "QUIZ" + Math.random().toString(36).substring(2, 6).toUpperCase();
+      adminModeBadge.textContent = "חדר חדש";
+      adminRoomInput.value = code;
+      adminTitleInput.value = "חידון חדש";
+      adminCountInput.value = DEFAULT_QUESTIONS.length || 12;
+      adminTimeInput.value = 25;
+      adminPasswordInput.value = "";
+      adminQuestionsInput.value = DEFAULT_QUESTIONS.length ? JSON.stringify(DEFAULT_QUESTIONS, null, 2) : "";
+      selectedAiFiles = [];
+      renderSelectedFiles();
+      aiFileInput.value = "";
+      aiTextInput.value = "";
+      aiStatusMsg.classList.add("hidden");
+      shareBox.classList.add("hidden");
+
+      adminHub.classList.add("hidden");
+      adminEditor.classList.remove("hidden");
+      listenAdminRoom(code);
+    });
+
+    document.getElementById("back-to-hub-btn").addEventListener("click", () => {
+      if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
+      adminEditor.classList.add("hidden");
+      adminHub.classList.remove("hidden");
+    });
+
+    document.getElementById("gen-room-btn").addEventListener("click", () => {
+      const code = "QUIZ" + Math.random().toString(36).substring(2, 6).toUpperCase();
+      adminRoomInput.value = code;
+    });
+
+    document.getElementById("load-default-q-btn").addEventListener("click", async () => {
+      await loadExternalQuestions();
+      if (DEFAULT_QUESTIONS.length === 0) {
+        return alert("לא נמצא קובץ questions.json. תוכל להשתמש במחולל ה-AI למעלה או להעלות את questions.json ל-GitHub.");
+      }
+      adminQuestionsInput.value = JSON.stringify(DEFAULT_QUESTIONS, null, 2);
+      adminCountInput.value = DEFAULT_QUESTIONS.length;
+    });
+
+    function listenAdminRoom(roomCode) {
+      if (!db || !roomCode) return;
+      if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
+      adminDisplayRoom.textContent = roomCode;
+      const roomRef = ref(db, `rooms/${roomCode}/players`);
+      state.unsubscribeAdminRoom = onValue(roomRef, (snapshot) => {
+        renderLeaderboard(snapshot.val());
+      });
+    }
+
+    document.getElementById("save-room-btn").addEventListener("click", async () => {
+      if (!db) return alert("אין חיבור ל-Firebase");
+
+      const roomCode = adminRoomInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      const title = adminTitleInput.value.trim() || "טריוויה תחרותית";
+      const questionCount = Math.max(1, parseInt(adminCountInput.value, 10) || 10);
+      const timePerQuestion = Math.max(5, parseInt(adminTimeInput.value, 10) || 25);
+      const adminPassword = adminPasswordInput.value.trim();
+
+      if (!roomCode) return alert("יש להזין קוד חדר תקין באנגלית או מספרים.");
+
+      let parsedQuestions;
+      try {
+        parsedQuestions = JSON.parse(adminQuestionsInput.value);
+        if (!Array.isArray(parsedQuestions) || parsedQuestions.length === 0) {
+          throw new Error("רשימת השאלות ריקה");
+        }
+      } catch (e) {
+        return alert("אין שאלות תקינות לשמירה. השתמש במחולל ה-AI למעלה, טען מ-questions.json, או הדבק JSON תקין.");
+      }
+
+      try {
+        await set(ref(db, `rooms/${roomCode}/config`), {
+          title,
+          questionCount: Math.min(questionCount, parsedQuestions.length),
+          timePerQuestion,
+          adminPassword,
+          questions: parsedQuestions,
+          updatedAt: Date.now()
+        });
+
+        adminModeBadge.textContent = "נשמר ✅";
+        shareLinkInput.value = getParticipantShareUrl(roomCode);
+        shareBox.classList.remove("hidden");
+        listenAdminRoom(roomCode);
+      } catch (err) {
+        alert("שגיאה בשמירה ל-Firebase: " + err.message);
+      }
+    });
+
+    document.getElementById("copy-link-btn").addEventListener("click", () => {
+      shareLinkInput.select();
+      navigator.clipboard.writeText(shareLinkInput.value);
+      const btn = document.getElementById("copy-link-btn");
+      btn.textContent = "הועתק! ✅";
+      setTimeout(() => (btn.textContent = "העתק קישור"), 2000);
+    });
+
+    document.getElementById("admin-reset-room-btn").addEventListener("click", () => {
+      const roomCode = adminDisplayRoom.textContent;
+      if (!confirm(`למחוק את כל המשתתפים והניקוד בחדר ${roomCode}?`)) return;
+      if (db) remove(ref(db, `rooms/${roomCode}/players`));
+    });
+
+    document.getElementById("admin-delete-room-btn").addEventListener("click", async () => {
+      const roomCode = adminDisplayRoom.textContent;
+      if (!confirm(`למחוק לגמרי את החדר ${roomCode} כולל ההגדרות והשאלות שלו?`)) return;
+      if (db) {
+        await remove(ref(db, `rooms/${roomCode}`));
+        if (state.unsubscribeAdminRoom) state.unsubscribeAdminRoom();
+        adminEditor.classList.add("hidden");
+        adminHub.classList.remove("hidden");
+      }
+    });
+
+    // הפעלה ראשונית של רשימת החדרים
+    listenAllRooms();
+  </script>
+</body>
+</html>

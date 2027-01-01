@@ -34,7 +34,8 @@
     <!-- ==================== מסך כניסת משתתף ==================== -->
     <section id="screen-join" class="max-w-md mx-auto mt-10 bg-slate-800 border border-slate-700 rounded-2xl p-6 md:p-8 shadow-xl">
       <h2 id="join-quiz-title" class="text-2xl font-bold mb-2 text-center text-amber-400">הצטרפות למשחק</h2>
-      <p class="text-sm text-slate-400 text-center mb-6">הכנס שם כדי להתחרות מול כולם בו-זמנית</p>
+      <p class="text-sm text-slate-400 text-center mb-4">הכנס שם כדי להתחרות מול כולם בו-זמנית</p>
+      <div id="join-notice" class="hidden mb-4 p-3 rounded-xl bg-amber-950/50 border border-amber-500/40 text-xs text-amber-200 text-center leading-relaxed"></div>
 
       <form id="join-form" class="space-y-4">
         <div>
@@ -91,8 +92,9 @@
           <h2 class="text-3xl font-black text-amber-400 mb-2">סיימת את המשחק!</h2>
           <p id="final-summary" class="text-lg text-slate-200 mb-6"></p>
           <p class="text-sm text-slate-400 mb-6">ניתן להמשיך לעקוב בלוח המתחרים בזמן אמת עד שכולם מסיימים.</p>
+          <p id="retry-cooldown-msg" class="hidden text-sm font-bold text-amber-300 mb-4"></p>
           <button id="play-again-btn"
-            class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition cursor-pointer">
+            class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold transition cursor-pointer">
             שחק שוב
           </button>
         </div>
@@ -161,11 +163,62 @@
     }
     await loadExternalQuestions();
 
+    function getOrCreateDeviceId() {
+      let id = localStorage.getItem("trivia_device_id");
+      if (!id) {
+        id = "dev_" + Math.random().toString(36).substring(2, 12) + "_" + Date.now().toString(36);
+        localStorage.setItem("trivia_device_id", id);
+      }
+      return id;
+    }
+
+    function formatRemainingTime(ms) {
+      const totalSec = Math.max(1, Math.ceil(ms / 1000));
+      const hours = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      if (hours > 0) {
+        return mins > 0 ? `${hours} שעות ו-${mins} דקות` : `${hours} שעות`;
+      }
+      if (mins > 0) {
+        return secs > 0 ? `${mins} דקות ו-${secs} שניות` : `${mins} דקות`;
+      }
+      return `${secs} שניות`;
+    }
+
+    function getDeviceRoomRecord(roomCode) {
+      try {
+        const raw = localStorage.getItem(`trivia_room_device_${roomCode}`);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveDeviceRoomRecord(roomCode, data) {
+      try {
+        localStorage.setItem(`trivia_room_device_${roomCode}`, JSON.stringify(data));
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
+    function clearDeviceRoomRecord(roomCode) {
+      try {
+        localStorage.removeItem(`trivia_room_device_${roomCode}`);
+      } catch (e) {
+        // ignore
+      }
+    }
+
     let state = {
+      deviceId: getOrCreateDeviceId(),
       playerId: "p_" + Math.random().toString(36).substring(2, 10),
       playerName: "",
       roomCode: "",
       timePerQuestion: 25,
+      retryCooldownMinutes: 0,
+      deviceLimit: "multiple",
       activeQuestions: [],
       currentIndex: 0,
       score: 0,
@@ -174,8 +227,11 @@
       answersHistory: [],
       questionStartTime: 0,
       answered: false,
+      finished: false,
+      lastFinishedAt: null,
       timeLeft: 25,
       timerInterval: null,
+      retryTimerInterval: null,
       unsubscribePlayer: null
     };
 
@@ -183,8 +239,12 @@
     const screenGame = document.getElementById("screen-game");
     const headerTitle = document.getElementById("header-title");
     const joinQuizTitle = document.getElementById("join-quiz-title");
+    const joinNotice = document.getElementById("join-notice");
+    const playerNameInput = document.getElementById("player-name");
     const roomCodeInput = document.getElementById("room-code");
     const roomCodeWrapper = document.getElementById("room-code-wrapper");
+    const retryCooldownMsg = document.getElementById("retry-cooldown-msg");
+    const playAgainBtn = document.getElementById("play-again-btn");
 
     const questionCard = document.getElementById("question-card");
     const questionTopic = document.getElementById("question-topic");
@@ -221,6 +281,19 @@
           if (cfg.title) {
             headerTitle.textContent = cfg.title;
             joinQuizTitle.textContent = cfg.title;
+          }
+          if (cfg.deviceLimit === "single") {
+            const playersSnap = await get(ref(db, `rooms/${roomCode}/players`));
+            const playersObj = playersSnap.exists() ? playersSnap.val() : {};
+            const boundEntry = Object.entries(playersObj).find(([, p]) => p && p.deviceId === state.deviceId);
+            if (boundEntry) {
+              const [, boundPlayer] = boundEntry;
+              playerNameInput.value = boundPlayer.name || "";
+              joinNotice.textContent = `חדר זה מוגבל למשתמש אחד לכל מכשיר. מכשיר זה משויך למשתתף "${boundPlayer.name}".`;
+              joinNotice.classList.remove("hidden");
+            } else {
+              clearDeviceRoomRecord(roomCode);
+            }
           }
         }
       } catch (e) {
@@ -286,7 +359,9 @@
 
     function syncPlayerState(finished = false) {
       if (!db) return;
+      const now = Date.now();
       const payload = {
+        deviceId: state.deviceId,
         name: state.playerName,
         score: state.score,
         currentQuestion: finished ? state.activeQuestions.length : state.currentIndex,
@@ -296,7 +371,8 @@
         wrongCount: state.wrongCount,
         answersHistory: state.answersHistory,
         finished,
-        updatedAt: Date.now()
+        lastFinishedAt: finished ? (state.lastFinishedAt || now) : null,
+        updatedAt: now
       };
       set(ref(db, `rooms/${state.roomCode}/players/${state.playerId}`), payload)
         .catch((err) => console.error("Sync error:", err));
@@ -447,23 +523,62 @@
       }
     });
 
+    function startRetryCooldownUI() {
+      clearInterval(state.retryTimerInterval);
+      const cooldownMs = (state.retryCooldownMinutes || 0) * 60 * 1000;
+      if (cooldownMs <= 0 || !state.lastFinishedAt) {
+        retryCooldownMsg.classList.add("hidden");
+        playAgainBtn.disabled = false;
+        playAgainBtn.textContent = "שחק שוב";
+        return;
+      }
+
+      const tick = () => {
+        const remaining = cooldownMs - (Date.now() - state.lastFinishedAt);
+        if (remaining <= 0) {
+          clearInterval(state.retryTimerInterval);
+          retryCooldownMsg.classList.add("hidden");
+          playAgainBtn.disabled = false;
+          playAgainBtn.textContent = "שחק שוב";
+        } else {
+          playAgainBtn.disabled = true;
+          playAgainBtn.textContent = "המתן לניסיון חוזר";
+          retryCooldownMsg.textContent = `⏳ ניתן לבצע את החידון מחדש בעוד ${formatRemainingTime(remaining)}`;
+          retryCooldownMsg.classList.remove("hidden");
+        }
+      };
+
+      tick();
+      state.retryTimerInterval = setInterval(tick, 1000);
+    }
+
     function finishGame() {
       clearInterval(state.timerInterval);
+      state.finished = true;
+      state.lastFinishedAt = Date.now();
+      saveDeviceRoomRecord(state.roomCode, {
+        playerId: state.playerId,
+        playerName: state.playerName,
+        lastFinishedAt: state.lastFinishedAt
+      });
       questionCard.classList.add("hidden");
       finishCard.classList.remove("hidden");
       finalSummary.textContent = `צברת ${state.score} נקודות וענית נכון על ${state.correctCount} מתוך ${state.activeQuestions.length} שאלות.`;
       syncPlayerState(true);
+      startRetryCooldownUI();
     }
 
     document.getElementById("join-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      state.playerName = document.getElementById("player-name").value.trim();
+      state.playerName = playerNameInput.value.trim();
       state.roomCode = roomCodeInput.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       if (!state.playerName || !state.roomCode) return;
 
       let pool = [...DEFAULT_QUESTIONS];
       let count = DEFAULT_QUESTIONS.length;
       state.timePerQuestion = 25;
+      state.retryCooldownMinutes = 0;
+      state.deviceLimit = "multiple";
 
       if (db) {
         try {
@@ -472,6 +587,10 @@
             const cfg = snap.val();
             if (cfg.title) headerTitle.textContent = cfg.title;
             if (cfg.timePerQuestion) state.timePerQuestion = cfg.timePerQuestion;
+            if (typeof cfg.retryCooldownMinutes === "number" && cfg.retryCooldownMinutes > 0) {
+              state.retryCooldownMinutes = cfg.retryCooldownMinutes;
+            }
+            state.deviceLimit = cfg.deviceLimit === "single" ? "single" : "multiple";
             if (Array.isArray(cfg.questions) && cfg.questions.length > 0) {
               pool = cfg.questions;
             }
@@ -490,12 +609,90 @@
         return alert("לא נמצאו שאלות עבור חדר זה. פנה למנהל החידון.");
       }
 
+      // בדיקת הגבלת מכשיר וזמן המתנה לניסיון חוזר מול Firebase
+      let reusePlayerId = null;
+      if (db) {
+        try {
+          const playersSnap = await get(ref(db, `rooms/${state.roomCode}/players`));
+          const playersObj = playersSnap.exists() ? playersSnap.val() : {};
+          const playersEntries = Object.entries(playersObj);
+          const normName = state.playerName.toLowerCase();
+
+          const localRec = getDeviceRoomRecord(state.roomCode);
+          // אם המנהל איפס את החדר, ננקה רשומה מקומית ישנה
+          if (localRec && !playersObj[localRec.playerId]) {
+            clearDeviceRoomRecord(state.roomCode);
+          }
+
+          // 1. בדיקת הגבלה למשתמש אחד בלבד לכל מכשיר
+          if (state.deviceLimit === "single") {
+            let deviceMatch = playersEntries.find(([, p]) => p && p.deviceId === state.deviceId);
+            if (!deviceMatch && localRec && playersObj[localRec.playerId]) {
+              deviceMatch = [localRec.playerId, playersObj[localRec.playerId]];
+            }
+
+            if (deviceMatch) {
+              const [existingId, existingPlayer] = deviceMatch;
+              const existingNormName = String(existingPlayer.name || "").trim().toLowerCase();
+              if (existingNormName && existingNormName !== normName) {
+                return alert(`במכשיר זה כבר התחבר המשתתף "${existingPlayer.name}".
+מנהל החדר הגביל למשתמש אחד בלבד לכל מכשיר.`);
+              }
+              reusePlayerId = existingId;
+            }
+          }
+
+          // 2. בדיקת זמן המתנה לניסיון חוזר
+          const cooldownMs = state.retryCooldownMinutes * 60 * 1000;
+          if (cooldownMs > 0) {
+            let relevantEntry = null;
+            if (reusePlayerId && playersObj[reusePlayerId]) {
+              relevantEntry = [reusePlayerId, playersObj[reusePlayerId]];
+            } else {
+              relevantEntry = playersEntries.find(([, p]) => p && String(p.name || "").trim().toLowerCase() === normName);
+            }
+
+            if (relevantEntry) {
+              const [existingId, existingPlayer] = relevantEntry;
+              const finishedTs = existingPlayer.lastFinishedAt || (existingPlayer.finished ? existingPlayer.updatedAt : null);
+              if (finishedTs) {
+                const elapsed = Date.now() - Number(finishedTs);
+                if (elapsed < cooldownMs) {
+                  const remaining = cooldownMs - elapsed;
+                  return alert(`כבר סיימת את החידון לאחרונה.
+ניתן לבצע אותו מחדש בעוד ${formatRemainingTime(remaining)}.`);
+                }
+              }
+              reusePlayerId = existingId;
+            }
+          } else if (!reusePlayerId) {
+            // גם בלי הגבלת זמן, אם אותו מכשיר מתחבר שוב באותו שם – נמחזר מזהה למניעת כפילות
+            const sameDeviceSameName = playersEntries.find(
+              ([, p]) => p && p.deviceId === state.deviceId && String(p.name || "").trim().toLowerCase() === normName
+            );
+            if (sameDeviceSameName) reusePlayerId = sameDeviceSameName[0];
+          }
+        } catch (err) {
+          console.error("Player validation error:", err);
+        }
+      }
+
+      state.playerId = reusePlayerId || ("p_" + Math.random().toString(36).substring(2, 10));
       state.activeQuestions = shuffleArray(pool).slice(0, count);
       state.currentIndex = 0;
       state.score = 0;
       state.correctCount = 0;
       state.wrongCount = 0;
       state.answersHistory = [];
+      state.finished = false;
+      state.lastFinishedAt = null;
+      clearInterval(state.retryTimerInterval);
+
+      saveDeviceRoomRecord(state.roomCode, {
+        playerId: state.playerId,
+        playerName: state.playerName,
+        lastFinishedAt: null
+      });
 
       displayRoomCode.textContent = state.roomCode;
       screenJoin.classList.add("hidden");
@@ -505,13 +702,23 @@
       loadQuestion();
     });
 
-    document.getElementById("play-again-btn").addEventListener("click", () => {
+    playAgainBtn.addEventListener("click", () => {
+      const cooldownMs = (state.retryCooldownMinutes || 0) * 60 * 1000;
+      if (cooldownMs > 0 && state.lastFinishedAt) {
+        const remaining = cooldownMs - (Date.now() - state.lastFinishedAt);
+        if (remaining > 0) {
+          return alert(`ניתן לבצע את החידון מחדש בעוד ${formatRemainingTime(remaining)}.`);
+        }
+      }
+      clearInterval(state.retryTimerInterval);
       state.activeQuestions = shuffleArray(state.activeQuestions);
       state.currentIndex = 0;
       state.score = 0;
       state.correctCount = 0;
       state.wrongCount = 0;
       state.answersHistory = [];
+      state.finished = false;
+      state.lastFinishedAt = null;
       finishCard.classList.add("hidden");
       questionCard.classList.remove("hidden");
       loadQuestion();
@@ -519,8 +726,12 @@
 
     document.getElementById("leave-btn").addEventListener("click", () => {
       clearInterval(state.timerInterval);
+      clearInterval(state.retryTimerInterval);
       if (db) {
-        remove(ref(db, `rooms/${state.roomCode}/players/${state.playerId}`));
+        // אם המשתתף כבר סיים את החידון – שומרים את הרשומה שלו לצורך מעקב, הגבלת מכשיר וזמן המתנה
+        if (!state.finished) {
+          remove(ref(db, `rooms/${state.roomCode}/players/${state.playerId}`));
+        }
         if (state.unsubscribePlayer) state.unsubscribePlayer();
       }
       location.reload();

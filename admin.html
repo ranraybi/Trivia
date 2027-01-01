@@ -271,6 +271,14 @@
             </p>
           </div>
           <div id="live-only-actions" class="hidden flex flex-wrap items-center gap-2">
+            <button id="live-copy-link-btn" type="button"
+              class="px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 font-bold text-xs transition cursor-pointer">
+              📋 העתק קישור
+            </button>
+            <button id="live-whatsapp-btn" type="button"
+              class="px-3 py-2 rounded-xl bg-green-600/25 hover:bg-green-600/40 border border-green-500/40 text-green-300 font-bold text-xs transition cursor-pointer">
+              💬 וואטסאפ
+            </button>
             <button id="open-edit-room-btn" type="button"
               class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition cursor-pointer">
               ✏️ עריכת חדר
@@ -436,6 +444,27 @@
         closeEditRoomBtn.classList.add("hidden");
       }
     }
+
+    const liveCopyLinkBtn = document.getElementById("live-copy-link-btn");
+    const liveWhatsappBtn = document.getElementById("live-whatsapp-btn");
+
+    liveCopyLinkBtn.addEventListener("click", () => {
+      const code = adminDisplayRoom.textContent;
+      if (!code || code === "-") return;
+      const link = getParticipantShareUrl(code);
+      navigator.clipboard.writeText(link);
+      liveCopyLinkBtn.textContent = "הועתק! ✅";
+      setTimeout(() => (liveCopyLinkBtn.textContent = "📋 העתק קישור"), 2000);
+    });
+
+    liveWhatsappBtn.addEventListener("click", () => {
+      const code = adminDisplayRoom.textContent;
+      if (!code || code === "-") return;
+      const link = getParticipantShareUrl(code);
+      const title = liveRoomTitle.textContent.trim() || "חידון טריוויה";
+      const text = `הוזמנת להשתתף בחידון "${title}"! 🎯\nלהצטרפות לחץ כאן:\n${link}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+    });
 
     openEditRoomBtn.addEventListener("click", () => setRoomEditVisible(true, true));
     closeEditRoomBtn.addEventListener("click", () => setRoomEditVisible(false, true));
@@ -1124,21 +1153,73 @@
         const cfg = roomData.config || {};
         const pCount = roomData.players ? Object.keys(roomData.players).length : 0;
         const hasPassword = Boolean(cfg.adminPassword && String(cfg.adminPassword).trim() !== "");
+        const roomTitle = cfg.title || "ללא כותרת";
+        const shareUrl = getParticipantShareUrl(code);
 
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "text-right p-4 rounded-xl bg-slate-900/80 hover:bg-slate-700/70 border border-slate-700 hover:border-amber-400/60 transition cursor-pointer flex flex-col gap-2";
+        const card = document.createElement("div");
+        card.className = "text-right p-4 rounded-xl bg-slate-900/80 hover:bg-slate-700/70 border border-slate-700 hover:border-amber-400/60 transition cursor-pointer flex flex-col justify-between gap-3";
 
         card.innerHTML = `
-          <div class="flex items-center justify-between gap-2 w-full">
-            <span class="font-mono font-bold text-xs text-amber-400">${escapeHtml(code)} ${hasPassword ? "🔒" : ""}</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${pCount} משתתפים</span>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 w-full">
+              <span class="font-mono font-bold text-xs text-amber-400">${escapeHtml(code)} ${hasPassword ? "🔒" : ""}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${pCount} משתתפים</span>
+            </div>
+            <div class="text-base font-bold text-slate-100 truncate w-full">${escapeHtml(roomTitle)}</div>
+            <div class="text-[11px] text-slate-400">${hasPassword ? "מוגן בסיסמה • לחץ לכניסה" : "ללא סיסמה • לחץ למעקב חי"}</div>
           </div>
-          <div class="text-base font-bold text-slate-100 truncate w-full">${escapeHtml(cfg.title || "ללא כותרת")}</div>
-          <div class="text-[11px] text-slate-400">${hasPassword ? "מוגן בסיסמה • לחץ לכניסה" : "ללא סיסמה • לחץ לעריכה"}</div>
+          <div class="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-800">
+            <button type="button" data-action="copy"
+              class="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 font-bold text-[11px] transition cursor-pointer whitespace-nowrap">
+              📋 העתק קישור
+            </button>
+            <button type="button" data-action="whatsapp"
+              class="px-2.5 py-1.5 rounded-lg bg-green-600/25 hover:bg-green-600/40 border border-green-500/40 text-green-300 font-bold text-[11px] transition cursor-pointer whitespace-nowrap">
+              💬 וואטסאפ
+            </button>
+            <button type="button" data-action="share"
+              class="px-2.5 py-1.5 rounded-lg bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-500/40 text-indigo-300 font-bold text-[11px] transition cursor-pointer whitespace-nowrap">
+              📤 שיתוף
+            </button>
+          </div>
         `;
 
         card.onclick = () => tryOpenExistingRoom(code, roomData);
+
+        const copyBtn = card.querySelector('[data-action="copy"]');
+        copyBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          navigator.clipboard.writeText(shareUrl);
+          copyBtn.textContent = "הועתק! ✅";
+          setTimeout(() => (copyBtn.textContent = "📋 העתק קישור"), 2000);
+        });
+
+        card.querySelector('[data-action="whatsapp"]').addEventListener("click", (e) => {
+          e.stopPropagation();
+          const text = `הוזמנת להשתתף בחידון "${roomTitle}"! 🎯\nלהצטרפות לחץ כאן:\n${shareUrl}`;
+          window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+        });
+
+        const shareBtn = card.querySelector('[data-action="share"]');
+        shareBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          if (navigator.share) {
+            try {
+              await navigator.share({
+                title: roomTitle,
+                text: `הוזמנת להשתתף בחידון "${roomTitle}"!`,
+                url: shareUrl
+              });
+            } catch (err) {
+              // המשתמש ביטל
+            }
+          } else {
+            navigator.clipboard.writeText(shareUrl);
+            shareBtn.textContent = "הועתק! ✅";
+            setTimeout(() => (shareBtn.textContent = "📤 שיתוף"), 2000);
+          }
+        });
+
         adminRoomsList.appendChild(card);
       });
     }
